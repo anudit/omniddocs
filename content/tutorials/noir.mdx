@@ -21,11 +21,12 @@ Close the terminal, open another one, and run.
 
 ```bash
 noirup
-bbup --version 0.59.0
+bbup
 ```
 
 <Callout type="info">
 Noir Lang & BB Compatibility
+  - Noir v1.0.0-beta.3 - BB v0.82.2
   - Noir v1.0.0-beta.0 - BB v0.63.1
   - Noir v0.36.0 - BB v0.59.0
   - Noir v0.34.0 - BB v0.55.0
@@ -57,6 +58,11 @@ Your folder structure should look like this
 ## Build and Test your Circuit
 
 ```bash
+nargo compile
+```
+Your circuit should be present in `./target/hello_world.json` directory.
+
+```bash
 nargo check
 ```
 
@@ -82,31 +88,26 @@ nargo execute mywitness
 ```
 Your witness should be available in `./target/mywitness.gz`
 
-```bash
-nargo compile
-```
-Your circuit should be present in `./target/hello_world.json` directory.
-
 ## Build and Verify your Proof
 
 ### Prove
 ```bash
-bb prove -b ./target/hello_world.json -w ./target/mywitness.gz -o ./target/proof
+bb prove -b ./target/hello_world.json -w ./target/mywitness.gz -o ./target
 ```
 
 ### Verify
 ```bash
-bb write_vk -b ./target/hello_world.json -o ./target/vk
+bb write_vk -b ./target/hello_world.json -o ./target --oracle_hash keccak
 bb verify -k ./target/vk -p ./target/proof
 ```
 
 ## On-chain Verification
 
 ```bash
-bb write_vk -b ./target/hello_world.json
-bb contract
+bb write_vk -b ./target/hello_world.json -o ./target --oracle_hash keccak
+bb write_solidity_verifier -k ./target/vk -o ./target/Verifier.sol
 ```
-You should now have a `contract.sol` in your `./target/` directory.
+You should now have a `Verifier.sol` in your `./target/` directory ready for deployment on any chain.
 
 - Tutorial on [On-chain Verification](/tutorials/on-chain-verification)
 
