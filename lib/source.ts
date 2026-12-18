@@ -1,6 +1,5 @@
 import { createElement } from "react";
-import { docs, meta } from "@/.source";
-import { createMDXSource } from "fumadocs-mdx";
+import { defineDocs } from "fumadocs-mdx/macro";
 import { loader } from "fumadocs-core/source";
 import { icons } from "lucide-react";
 import {
@@ -19,10 +18,12 @@ export const openapi = createOpenAPI({
   // options
 });
 
-export const source = loader({
+const docs = defineDocs({
+  dir: "content",
+});
+
+export const source = loader(docs.toFumadocsSource(), {
   baseUrl: "/",
-  rootDir: "",
-  source: createMDXSource(docs, meta),
   icon: (icon) => {
     if (!icon) {
       return;

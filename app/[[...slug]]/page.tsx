@@ -5,7 +5,8 @@ import {
   DocsBody,
   DocsDescription,
   DocsTitle,
-} from "fumadocs-ui/page";
+  EditOnGitHub,
+} from "fumadocs-ui/layouts/docs/page";
 import { notFound } from "next/navigation";
 import defaultMdxComponents from "fumadocs-ui/mdx";
 import { Tabs, Tab } from "fumadocs-ui/components/tabs";
@@ -44,20 +45,14 @@ export default async function Page(props: {
   const page = source.getPage(params.slug);
   if (!page) notFound();
 
-  const MDX = page.data.body;
+  const { body: MDX, toc } = await page.data.load();
 
   return (
     <DocsPage
-      toc={page.data.toc}
+      toc={toc}
       full={page.data.full}
       tableOfContent={{
         style: "clerk",
-      }}
-      editOnGithub={{
-        owner: "anudit",
-        repo: "omniddocs",
-        sha: "main",
-        path: `content/${page.file.path}`,
       }}
     >
       <DocsTitle>{page.data.title}</DocsTitle>
@@ -65,6 +60,9 @@ export default async function Page(props: {
       <DocsBody>
         <MDX components={{ ...mdxComponents }} />
       </DocsBody>
+      <EditOnGitHub
+        href={`https://github.com/anudit/omniddocs/blob/main/content/${page.path}`}
+      />
     </DocsPage>
   );
 }

@@ -5,7 +5,11 @@ title: Overview
 import { EyeOff, Fingerprint, Send, Lock, Vault, Handshake, BrickWall, Brain, Zap } from 'lucide-react';
 
 <br/>
-<Image src="/diagrams/arch-1-dark.png" alt="Home" width={500} height={500} className="themedImage"/>
+<picture>
+    <source srcSet="/diagrams/arch-1-light.png" media="(prefers-color-scheme: light)" />
+    <source srcSet="/diagrams/arch-1-dark.png" media="(prefers-color-scheme: dark)" />
+    <img src="/diagrams/arch-1-dark.png" alt="Omnid architecture" className="image" width={500} />
+</picture>
 
 <Cards>
 

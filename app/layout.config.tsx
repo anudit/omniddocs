@@ -1,8 +1,8 @@
 import type { BaseLayoutProps } from "fumadocs-ui/layouts/shared";
 import Image from "next/image";
-import { LucideGithub, LucideTwitter, BookText, HouseIcon } from "lucide-react";
+import { BookText, HouseIcon } from "lucide-react";
 import { createElement } from "react";
-import { DiscordIcon } from "@/components/icons";
+import { DiscordIcon, GithubIcon, XIcon } from "@/components/icons";
 
 /**
  * Shared layout configurations
@@ -43,13 +43,13 @@ export const baseOptions: BaseLayoutProps = {
       text: "Twitter",
       url: "https://x.com/ProjectOmnid",
       active: "nested-url",
-      icon: createElement(LucideTwitter),
+      icon: <XIcon />,
     },
     {
       text: "GitHub",
       url: "https://github.com/anudit/omniddocs",
       active: "nested-url",
-      icon: createElement(LucideGithub),
+      icon: <GithubIcon />,
     },
   ],
 };
