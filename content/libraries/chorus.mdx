@@ -1,0 +1,175 @@
+---
+title: Chorus
+description: Post-quantum anonymous group membership, in the style of Semaphore. Prove you belong to a group, without saying which member you are.
+icon: Users
+---
+
+<img
+  src="/libraries/chorus.webp"
+  alt="A crowd of hand-drawn faces"
+  className="w-full h-56 object-cover rounded-xl border"
+/>
+
+Chorus lets a member of a group send a signal, such as a vote, a post or an
+endorsement, that anyone can verify came from _someone_ in the group, without
+learning _who_. Each member can signal only once per scope. It follows the
+[Semaphore](/protocol/zk-proofs) model, but replaces its elliptic-curve proof
+with a hash-based argument. Nothing in Chorus uses a curve, a pairing or a
+lattice, so Shor's algorithm does not apply, and there is no trusted setup.
+
+## How it compares
+
+| | Semaphore | Chorus |
+| --- | --- | --- |
+| Proof system | Groth16 over BN254 pairings | A dedicated sum-check argument with a hash-based commitment |
+| Trusted setup | Yes | No |
+| Broken by Shor's algorithm | Yes, because it relies on pairings | No: it uses no curve |
+| Hash | Poseidon | Poseidon2 (BN254, `t = 4`) |
+| Proof size | Small, constant | 34–54 KB |
+| L1 verification gas | Low | 1.4M–2.2M |
+
+## How it works
+
+### Identity
+
+A member's identity is one secret field element `s`. Everything else comes
+from Poseidon2. Each hash puts a domain tag in its last lane, so outputs from
+different roles can never be confused:
+
+```
+commitment  C = P2(s, 0, 0, 1)[0]            registered in the group
+nullifier   N = P2(s, scope, 0, 2)[0]         one per member per scope
+tree node     = P2(left, right, 0, 256 + h)[0] at height h
+```
+
+Height tags stop "subtree smuggling", where a member registers a subtree root
+as their own leaf. A forgery would need a Poseidon2 collision across tags.
+
+**One wallet, many groups.** A wallet signs a fixed message once (ECDSA,
+passkey or leanSig) to derive a master secret, and joins each group with its
+own identity, `s = H(5, master, groupDomain)`. Your leaves therefore cannot be
+linked across groups, registries or chains.
+
+### The proof
+
+The statement is the same as Semaphore's. Given the public inputs
+`root, nullifier, scope, message`, the prover knows a secret `s` and a Merkle
+path such that:
+
+1. `C` is the commitment of `s`;
+2. the path from `C` leads to `root` in the group's LeanIMT;
+3. `nullifier` is derived from `s` and `scope`;
+4. `message` is bound to the proof by Fiat–Shamir.
+
+General-purpose hash-based SNARKs produce 160–380 KB proofs that cost 30–45M
+gas to verify, which is over Ethereum's per-transaction cap. Chorus proves this
+one fixed statement directly instead:
+
+- The whole computation is a table of 16, 32 or 64 Poseidon2 permutations.
+- One **zero-check sum-check**, masked with Libra for zero knowledge, shows
+  that every row of the table is valid.
+- The verifier evaluates every public polynomial in closed form.
+- The only large part is one opening of zkFetch's **v16 polynomial commitment**:
+  Reed–Solomon codes over the BN254 scalar field with Keccak Merkle trees. It
+  needs no pairing and no trusted setup. [Wallfacer](/libraries/wallfacer)
+  uses the same commitment for its on-chain path.
+
+### Costs
+
+| Table | Max members | Proof | Prove (12 cores) | L1 gas |
+| --- | ---: | ---: | ---: | ---: |
+| 2^11 | 16,384 | 34.1 KB | 0.4–0.6 s | 1,383,280 |
+| 2^12 | ≈ 1.07 billion | 42.8 KB | 0.36 s | 1,732,150 |
+| 2^13 | ≈ 4.6 × 10^18 | 53.6 KB | 0.40 s | 2,164,240 |
+
+Each gas total sits at the calldata floor, so the proof bytes dominate the
+cost. Adding a member to the group costs about 225k gas on its own, or 128k per
+member when added in a batch.
+
+## Security
+
+| Property | Level | Why |
+| --- | --- | --- |
+| Soundness, classical | **128 bits** | The union of every v16 term, with parameters derived from the Johnson bound. Its proximity-gap premise is proved in ArkLib. |
+| Soundness, quantum (query model) | ≈ 85 bits | Generic quantum collision search on 32-byte Keccak digests. Cost models that charge for memory and parallelism find no attack better than about `2^128`. |
+| Grinding under Grover | ≈ 96 bits | Proof-of-work (`QUERY_POW = 24`) and query counts are sized for classical attackers. |
+| Hiding | **Statistical** | A proof reveals nothing about `s`, even to a future quantum computer. |
+
+What a quantum adversary could attack is **soundness**, meaning forging _new_
+proofs within the bounds above. It could not unmask old ones. Chorus makes no
+QROM claim. The path to full post-quantum soundness is a v16 revision with
+48-byte digests, query and proof-of-work counts re-derived against Grover, and
+a QROM analysis. The table and constraints would stay the same, and proofs
+would grow by about a third.
+
+## Private Merkle paths
+
+To prove membership you need your Merkle path, but asking a server for "the
+path of leaf `i`" tells it who is about to prove. Chorus fetches paths with
+**doubly stateless batch RLWE PIR**:
+
+- There are no client keys and no hints, so sessions cannot be linked, and the
+  database needs no refresh when the tree grows.
+- Each tree level is a single bucket, queried once.
+- The top levels, about 64 KB, are downloaded in the clear.
+- The path is checked against the on-chain root, which catches a server that
+  answers wrongly on purpose.
+
+Small groups can rebuild paths from the contract's `MemberAdded` logs instead.
+
+## SDK usage
+
+### React Native
+
+`react-native-nitro-chorus` runs the Rust prover natively on iOS and Android.
+It is not published to npm yet, so build it from the Chorus repository.
+
+```ts
+import {
+  identityCommitment, merklePath, prove,
+  validateProofArgs, chorusGroupAbi,
+} from "react-native-nitro-chorus";
+
+const group = { chainId: 1, registry: "0x…ChorusGroup", groupId: 0n };
+
+// A deterministic wallet signature over a fixed message is the master seed.
+const seed = await wallet.signMessage({ message: "Chorus identity v1" });
+
+// Join once: register this leaf with addMember(groupId, leaf).
+const leaf = identityCommitment(seed, group);
+
+// Later, prove membership and signal.
+const path = await merklePath(leaves, myIndex);
+const proof = await prove({
+  seed, group,
+  leafIndex: myIndex,
+  siblings: path.siblings,
+  message: 1n,
+  appScope: 42n,
+});
+
+await walletClient.writeContract({
+  address: group.registry,
+  abi: chorusGroupAbi,
+  functionName: "validateProof",
+  args: validateProofArgs(proof, group.groupId, 42n),
+});
+```
+
+- `prove` runs off the JS thread, uses every core, and checks each proof with
+  the reference verifier before returning it, which costs about 1 ms.
+- `nullifierOf(seed, group, appScope)` lets the app check whether you have
+  already signalled in a scope, before you spend time proving.
+- `enableGpuPow()` moves the proof-of-work grinding to Metal or Vulkan.
+- Only arm64 is supported. iOS needs an A14 chip or newer.
+
+### Contracts
+
+| Contract | Purpose |
+| --- | --- |
+| `ChorusGroup` | Groups as LeanIMTs, member management with ERC-7913 admins, nullifier tracking, and `validateProof` |
+| `ChorusVerifier` | Stateless on-chain verifier: `verify(uint256[4] pub, bytes proof)` |
+| `Poseidon2` | Poseidon2 in Solidity, about 18.7k gas per hash |
+
+`ChorusGroup.validateProof` binds the app's scope to the group, so nullifiers
+never collide across groups.

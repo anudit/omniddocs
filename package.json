@@ -7,7 +7,7 @@
     "dev": "next dev",
     "start": "next start",
     "postbuild": "next-sitemap",
-    "outdated": "pnpx npm-check-updates --interactive"
+    "outdated": "bunx npm-check-updates --interactive"
   },
   "dependencies": {
     "@tailwindcss/postcss": "^4.3.5",

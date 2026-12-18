@@ -6,6 +6,7 @@
     "index",
     "protocol",
     "integration",
+    "libraries",
     "---Build---",
     "react",
     "expo",

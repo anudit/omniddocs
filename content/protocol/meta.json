@@ -5,10 +5,7 @@
     "authentication",
     "cross-chain",
     "encryption",
-    "proxy-rpc",
     "vault",
-    "function-cloud",
-    "connections",
-    "alchemy"
+    "connections"
   ]
 }

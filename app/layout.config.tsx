@@ -2,7 +2,7 @@ import type { BaseLayoutProps } from "fumadocs-ui/layouts/shared";
 import Image from "next/image";
 import { BookText, HouseIcon } from "lucide-react";
 import { createElement } from "react";
-import { DiscordIcon, GithubIcon, XIcon } from "@/components/icons";
+import { GithubIcon, XIcon } from "@/components/icons";
 
 /**
  * Shared layout configurations
@@ -32,12 +32,6 @@ export const baseOptions: BaseLayoutProps = {
       url: "/",
       active: "nested-url",
       icon: createElement(BookText),
-    },
-    {
-      text: "Discord",
-      url: "https://discord.gg/xN4hK3uQEV",
-      active: "nested-url",
-      icon: <DiscordIcon />,
     },
     {
       text: "Twitter",

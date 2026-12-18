@@ -1,0 +1,265 @@
+---
+title: Wallfacer
+description: zkFetch, a fetch that returns a proof. Prove facts about any HTTPS response without revealing the response or your credentials.
+icon: VenetianMask
+---
+
+<img
+  src="/libraries/wallfacer.jpg"
+  alt="A Wallfacer seated in plain sight while others watch"
+  className="w-full h-72 object-cover object-[50%_12%] rounded-xl border"
+/>
+
+Wallfacer is Omnid's protocol for private, verifiable web data, shipped as the
+**zkFetch** library. It makes an HTTPS request together with a notary and gives
+you back a normal `Response` plus a signed attestation. Later you choose what to
+reveal (the URL, headers, single JSON fields), or you prove facts about values
+that stay hidden, such as `longestStreak >= 365`. Anyone can check the result
+offline.
+
+- The notary never sees your private data, such as auth tokens or the response body.
+- You cannot forge what the server sent.
+
+## The name
+
+In _The Three-Body Problem_, a Wallfacer acts in the open under constant
+surveillance while keeping their real plans inside their own head. The roles in
+this protocol line up the same way:
+
+| Role | In the protocol |
+| --- | --- |
+| **Wallfacer**, the prover | Works in plain sight over a relayed TLS session. Auth tokens and plaintext stay private, and only the final proven claim is revealed. |
+| **Sophon**, the notary | Relays and records every byte of ciphertext, then freezes its capture. It never sees inside the prover's private state. |
+| **Wallfacer**, the protocol | The umbrella name for the whole system: private, verifiable execution under observation. |
+
+## How it works
+
+<Steps>
+<Step>
+
+### Stage 1: at request time
+
+The prover runs TLS 1.3 to the server _through_ Sophon. Sophon opens the TCP
+connection itself, relays the encrypted traffic and records it. When the
+response is complete, Sophon closes the server connection and **freezes** its
+capture. No later bytes are accepted.
+
+</Step>
+<Step>
+
+### Stage 1: the proof
+
+The prover sends its claim about the session, plus one `zkf-sumcheck` (v11)
+proof. The proof shows that the TLS key schedule and the record tags match the
+captured ciphertext. Sophon checks the handshake against its own capture,
+verifies the proof, and signs an attestation with **ML-DSA-44**, a
+post-quantum signature.
+
+</Step>
+<Step>
+
+### Stage 2: any time later
+
+`presentV2` builds a presentation that proves claims about the attested
+response, entirely offline. `verifyV2` checks it without contacting the
+notary or the server.
+
+</Step>
+</Steps>
+
+Supported suites are AES-128-GCM (the default), AES-256-GCM and
+ChaCha20-Poly1305. Key exchange is hybrid `X25519MLKEM768` or `X25519`. Only
+port 443 is supported.
+
+## Sophon, the notary
+
+<img
+  src="/libraries/sophon.webp"
+  alt="A sophon: a small sphere that observes everything"
+  className="float-right ms-6 mb-4 mt-0 w-56 rounded-xl border"
+/>
+
+Sophon is the observer. Browsers cannot open raw TCP sockets, so Sophon dials
+the server for the prover and relays the TLS connection over **WebSocket**,
+**QUIC** or **WebTransport**. From its own capture, and never from values the
+prover hands it, it does the following:
+
+1. Checks the ClientHello policy, and that the SNI matches the host it dialed.
+2. Decrypts the server's handshake and verifies the certificate chain, name,
+   time, `CertificateVerify` and both `Finished` messages.
+3. Computes the handshake transcript hashes itself.
+4. Verifies the prover's v11 proof against a circuit it builds from those values.
+5. Signs the result with ML-DSA-44, records it in a transparency log and
+   advances a durable session counter.
+
+Sophon sees ciphertext only, with one exception: if you ask for the request to
+be signed, it also sees the request head you chose to disclose. It signs the
+mode and the host it dialed, dials only public addresses, and puts limits on
+session length, proof verification and relayed bytes.
+
+**Running Sophon.** A notary needs two ML-DSA seed files
+(`ZKF_AUTH_MLDSA_KEY_FILE` for authentication, `ZKF_MLDSA_KEY_FILE` for
+attestations) and a durable counter in `ZKF_LIFETIME_DIR`. Clients pin both
+public keys as `zkf3:mldsa44:<auth>:mldsa44:<attestation>`. Notary keys can
+also be distributed through a signed key registry backed by the transparency
+log.
+
+## Proof backends
+
+Wallfacer uses a different proof system at each stage. All of them are
+hash-based, so none relies on elliptic curves or pairings for soundness.
+
+| Backend | Used for | How it works |
+| --- | --- | --- |
+| `zkf-sumcheck` **v11** | Stage 1 proofs to Sophon; Stage 2 presentations that hide records (AES only) | A sum-check argument over a binary-field circuit IR (AES, ChaCha20, SHA-2, GHASH and JSON gadgets), opened with a Ligerito polynomial commitment. Rows are blinded and every prover message is masked, so Sophon learns nothing beyond the public claim. |
+| `zkf-voleith` | Stage 2 presentations | VOLE-in-the-Head: the prover commits to its witness with vector oblivious linear evaluation, then opens it non-interactively through Fiat–Shamir. This keeps presentations small, at 60–310 KB. |
+| `zkf-sumcheck` **v16_fr** | On-chain use | The same sum-check approach over the BN254 scalar field, with Reed–Solomon codes and Keccak Merkle trees, so Solidity can verify it. There is no pairing and no trusted setup. Chorus uses the same commitment scheme. |
+
+**On-chain.** `zkf-attester` verifies a presentation, commits to the values it
+proved as a v16 table, and signs the root with ML-DSA-44. A dApp then checks
+v16 openings against that root through the `ZkfAttestedRoot` contract. This
+path needs record hiding, so it works with AES only.
+
+## Security distribution
+
+### Who is trusted with what
+
+| Party | Sees | Trusted for |
+| --- | --- | --- |
+| Prover (Wallfacer) | Everything: plaintext, tokens, keys | Nothing. Every claim is proven. |
+| Notary (Sophon) | Ciphertext, the server name and, if you ask for it, the signed request head | Signing only what it captured. It cannot see or alter plaintext. |
+| Notary → server network path | Ciphertext | Being honest. As with any proxy attestation, Sophon assumes it really reached the server. |
+| `zkf-attester` (optional, on-chain path) | The values of the fields in its policy | Its single signing key. The chain believes whatever it signs. |
+| Verifier | Only what the presentation reveals | Pinning the notary keys, the server name, the request and a fresh nonce. |
+
+### What the security levels mean
+
+The backends report security in bits, but they measure different things.
+Compare them only after putting them on the same footing. The figures below
+assume a prover that makes up to `2^64` hash queries.
+
+| Backend | Reported figure | Total error after `2^64` queries | Notes |
+| --- | --- | --- | --- |
+| v11 (`zkf-sumcheck`) | 192.1 bits (union, query budget already subtracted) | **≈ 192 bits** | Classical round-by-round soundness. The strongest of the three. |
+| v16_fr (on-chain) | ≥ 128 bits per term | **≈ 125.9 bits** for the union | The 256-bit Keccak collision term alone is `2^-128`, so the union cannot reach 128. Conditional on ePrint 2026/391, Thm 8.1. |
+| `zkf-voleith` | 132.4 bits per query | **≈ 68.4 bits** for the lifetime at `2^64` | A per-query figure, not a total. To insist on a stronger backend, set `acceptedCaptureProfiles` in the verifier options. |
+
+**Post-quantum scope.** Signatures are ML-DSA, and `X25519MLKEM768` protects
+the session. Setting `requirePq` enforces both. That is not post-quantum
+security for the whole stack: server certificates are still classical, and no
+backend makes a quantum random-oracle (QROM) claim. Setting
+`ZKF_REQUIRE_PQ_TRANSPORT=1` also refuses classical TLS to Sophon itself.
+
+## SDK usage
+
+<Tabs items={['bun', 'npm']} groupId="selected-pkg-manager" persist>
+  <Tab value="bun">
+    ```bash
+    bun add @omnid/zkfetch
+    ```
+  </Tab>
+  <Tab value="npm">
+    ```bash
+    npm install @omnid/zkfetch
+    ```
+  </Tab>
+</Tabs>
+
+### Fetch, present and verify
+
+```ts
+import { zkFetch, verifyV2, newNonce } from "@omnid/zkfetch";
+
+const nonce = newNonce();
+
+// What you want to prove: user.streak.length >= 365
+const predicate = {
+  key: "length", path: ["streak", "length"], unique: true,
+  op: "ge", value: "365",
+} as const;
+
+// Something an error response can never satisfy.
+const success = {
+  key: "id", path: ["user", "id"], unique: true,
+  op: "eq_str", text: ["alice"],
+} as const;
+
+const res = await zkFetch("https://api.example.com/me", {
+  headers: { Authorization: `Bearer ${token}` }, // never leaves the prover
+  zkConfig: {
+    notary: { url: NOTARY_URL, key: NOTARY_PUBLIC_KEY },
+    context: nonce,
+    signed: { request: { headers: [] } }, // lets the verifier pin the request
+  },
+});
+
+await res.json(); // a normal Response
+
+// Offline, at any time later
+const presentation = await res.zk.presentV2({
+  predicate,
+  successPredicates: [success],
+  nonce,
+});
+```
+
+The verifier checks the presentation without contacting anyone:
+
+```ts
+const result = await verifyV2(presentation, {
+  trustedNotaryKeys: [NOTARY_PUBLIC_KEY],
+  expectedServerName: "api.example.com",
+  // Required: pin the request, or opt out with `acceptAnyRequest: true`.
+  expectedRequest: { method: "GET", host: "api.example.com", target: "/me" },
+  expectedStatus: 200,
+  successPolicy: { version: "zkf/2/endpoint-success/v1", predicates: [success] },
+  expectedContext: nonce,
+  predicate,
+  nonce,
+});
+```
+
+<Callout title="Always pin the request">
+  A claim about a response does not prove which request produced it. Unless you
+  pass `expectedRequest`, `expectedStatus` and a `successPolicy`, an attacker
+  could present an error page or a different endpoint.
+</Callout>
+
+### Predicates
+
+Numeric comparisons and string claims use the same predicate type:
+
+```ts
+{ key: "n", path: ["user", "name"], op: "eq_str",   text: ["alice"] }
+{ key: "n", path: ["user", "name"], op: "in_str",   text: ["alice", "bob"] } // 1–32 options
+{ key: "n", path: ["user", "name"], op: "contains", text: ["lic"] }
+{ key: "n", path: ["user", "name"], op: "matches",  text: ["[a-z]+ (smith|jones)"] }
+{ key: "n", path: ["user", "name"], op: "reveal" } // the verifier reads `result.revealed`
+```
+
+`matches` tests the whole value against a bounded regular expression: at most
+256 bytes, compiled to a DFA of at most 32 states. Strings are matched as exact
+UTF-8 bytes, up to 16 KiB.
+
+### Sessions and timing
+
+| API | Purpose |
+| --- | --- |
+| `res.zk.timings` | Time spent in each phase: connect, TLS, proving and attestation. |
+| `res.zk.toJSON()` / `restoreResponse(data)` | Save a session now and present it later. The JSON contains secrets, so store it like a credential. |
+| `startNotary()` / `startFixture()` | A local Sophon and an HTTPS test server for development. |
+
+### Runtimes
+
+`import { zkFetch } from "@omnid/zkfetch"` picks the right prover automatically.
+
+| Runtime | Prover |
+| --- | --- |
+| Node.js ≥ 22 and Bun | Native Rust addon, multi-threaded. Falls back to wasm on platforms without a prebuilt binary. |
+| Browsers and web workers | SIMD WebAssembly. Call `await init()` first, and run it in a worker to keep the page responsive. |
+| Cross-origin isolated workers | Multi-threaded WebAssembly. |
+| Chrome extensions (MV3) | WebAssembly. Needs `"wasm-unsafe-eval"` in the extension CSP. |
+| React Native | `react-native-nitro-zkfetch`, a native module. |
+
+On an M2 Max a full native `zkFetch` takes about 0.5 s with AES-128. A
+single-threaded wasm prover takes 4–5 s.
