@@ -1,0 +1,5 @@
+{
+  "title": "Chorus",
+  "icon": "Users",
+  "pages": ["index", "features", "examples"]
+}

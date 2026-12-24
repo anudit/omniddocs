@@ -1,0 +1,266 @@
+---
+title: Protocol features
+description: Every statement Chorus can prove, what each one hides, and where it can be verified.
+icon: ListChecks
+---
+
+Every Chorus proof is about a secret that never leaves the prover. This page
+lists the statements, with pseudocode for the prover and the verifier.
+
+| Feature | What it proves | Verified in |
+| --- | --- | --- |
+| [Membership](#membership) | A member of the group signals, once per scope | Solidity and Rust |
+| [Common control](#common-control-same-secret-two-identities) | Two visible identities share one secret | Rust |
+| [Non-membership](#non-membership-in-the-group-not-on-the-list) | A hidden member is not on a public list | Rust |
+| [Intersection](#intersection-a-member-of-both-groups) | A hidden member of group A is also in group B | Rust |
+| [Weighted membership](#weighted-membership) | A hidden member has at least a given weight or a given role | Rust |
+| [Rate limiting](#rate-limiting) | Two signals in one scope reveal the sender's secret | Rust |
+| [Batching](#batching) | Several membership proofs from one prover, in one check | Solidity and Rust |
+
+"Rust" means there is no on-chain verifier yet: a server or another client
+checks the proof. All of them are experimental and unaudited, and membership is
+the only one with a frozen wire format.
+
+In the pseudocode, `H(tag, a, b)` is one Poseidon2 permutation,
+`P2(a, b, 0, tag)[0]`.
+
+## Building blocks
+
+### Scopes and nullifiers
+
+A nullifier is `H(2, s, scope)`. The same member gets the same nullifier in the
+same scope, and unrelated ones everywhere else. What you put in the scope
+therefore decides what "once" means:
+
+| App scope | A member can signal |
+| --- | --- |
+| `keccak(app, proposalId)` | once per proposal |
+| `keccak(app, topic)` | once per topic |
+| `keccak(app, applicant)` | once per applicant |
+| `keccak(app, subject, week)` | once per subject and week |
+
+The registry mixes the group into the scope, so the same app scope never gives
+the same nullifier in two groups, registries or chains. Always put your app's
+address in it as well, so that no other app on the same group shares it.
+
+### Messages
+
+`message` is a public value that the proof is bound to. Changing it breaks the
+proof, so a relayer can pay for a transaction without being able to alter what
+it says. Hash anything longer than one field element with `hashMessage`.
+
+### Removal
+
+Removing or replacing a member revokes every earlier root of the group. A proof
+made just before a removal is refused (`RevokedRoot`) and has to be made again.
+Without removals, a replaced root stays valid for a time that is set when the
+registry is deployed.
+
+## Membership
+
+"I am in this group, and this is my only signal in this scope."
+
+```
+public:  root, nullifier, scope, message
+secret:  s, path
+
+C = H(1, s, 0)
+C is in the tree of root, by path
+nullifier = H(2, s, scope)
+```
+
+```ts
+// Prover
+proof = prove({ seed, group, leafIndex, siblings, root, message, appScope })
+
+// Verifier: an app contract
+require(!spent[nullifier])
+group.verifyProof(groupId, root, nullifier, message, appScope, proof)
+spent[nullifier] = true
+```
+
+## Common control: same secret, two identities
+
+"These two identities are both mine."
+
+The identities you use in two groups look unrelated. This proof links two of
+them, on purpose, without revealing the secret behind them. Use it to carry a
+reputation from one group to another, or to show that a new account belongs to
+the holder of an old one.
+
+```
+public:  id_a, domain_a, id_b, domain_b, message
+secret:  master
+
+id_a = H(1, H(5, master, domain_a), 0)
+id_b = H(1, H(5, master, domain_b), 0)
+domain_a != domain_b
+```
+
+```rust
+// Verifier: a fresh challenge, so that an old proof cannot be shown again
+let challenge = random_field_element();
+
+// Prover
+let (public, proof) = common_control::prove(&master, domain_a, domain_b, challenge, &mut rng)?;
+
+// Verifier: builds the public inputs itself, then checks the rosters
+let public = CommonControlPublic { id_a, domain_a, id_b, domain_b, message: challenge };
+common_control::verify(&public, &proof)?;
+ensure!(roster_a.contains(id_a) && roster_b.contains(id_b));
+```
+
+The proof is 28.4 KB. It covers four hashes and no tree. Know its limits:
+
+- **It proves one secret, not one human.** A secret can be shared, and one
+  person can hold several.
+- **It does not prove membership.** Check both identities against the rosters.
+- **It links the two identities for good** for everyone who sees it. If the
+  identities should stay hidden, use
+  [intersection](#intersection-a-member-of-both-groups).
+
+The relation is the same as "common control" in the DTG working group's
+zero-knowledge specification (construction 007).
+
+## Non-membership: in the group, not on the list
+
+"I am in this group, I am not on this list, and I am not telling you who I am."
+
+```
+public:  root, exclusion_root, nullifier, scope, message
+secret:  s, path, low, next, exclusion_path
+
+C = H(1, s, 0)
+C is in the tree of root, by path
+nullifier = H(2, s, scope)
+
+H(4, low, next) is in the tree of exclusion_root, by exclusion_path
+low < C, and (C < next, or next = 0)
+```
+
+The list is an **indexed tree**: sorted, with each entry naming the next one.
+Two neighbours with nothing between them show that `C` is absent.
+
+```rust
+// Whoever keeps the list
+let mut list = IndexedTree::new();
+list.insert(blocked_commitment);
+
+// Prover: fails if the identity is on the list
+let w = NonMembershipWitness::new(&identity, &group_tree, &list)?;
+let (public, proof) = non_membership::prove(shape, &w, scope, message, &mut rng)?;
+
+// Verifier: both roots are its own, current values
+let public = NonMembershipPublic { root, exclusion_root, nullifier, scope, message };
+non_membership::verify(shape, &public, &proof)?;
+ensure!(spent.insert(nullifier));
+```
+
+| Table | Group members | List entries | Proof |
+| --- | ---: | ---: | ---: |
+| 2^12 | up to 2^9 | up to 2^8 − 1 | 42.8 KB |
+| 2^13 | up to 2^25 | up to 2^24 − 1 | 52.9 KB |
+| 2^14 | up to 2^57 | up to 2^56 − 1 | 75.5 KB |
+
+Know its limits:
+
+- **A proof speaks for one version of the list.** Require the current
+  `exclusion_root`, or somebody who was added a minute ago can still get in.
+- **The proof is only as good as the list.** The entries are public, so rebuild
+  the tree and compare the root if you do not trust whoever keeps it.
+- **You can only list an identity you know.** An anonymous signal does not say
+  who sent it, so it gives you nothing to put on the list.
+
+If you control the group and want a member gone everywhere, remove them from the
+group. A list is for the cases where membership stays but one app says no.
+
+The nullifier is the same as in a membership proof, so an app can accept both
+kinds against one set of spent nullifiers.
+
+<details>
+<summary>Why the range check is over the integers</summary>
+
+The usual way to show `low < C` is to show that `C - low - 1` fits in a fixed
+number of bits. That proves nothing here: the BN254 scalar field is smaller than
+2^254, so every difference fits in 254 bits, including the ones that wrapped
+around. Chorus instead has the prover give four non-negative integers, bit by
+bit, with
+
+```
+low + 1 + d1 + 1 + d2 + d3 = p        (an equality of integers)
+```
+
+and ties `low + 1 + d1` to `C` and `low + 1 + d1 + 1 + d2` to `next`. A
+wrapped difference is too large for the sum. The end of the list needs no
+special case either: there the sum up to `next` is `p` itself, which is 0 in the
+field.
+
+</details>
+
+## Intersection: a member of both groups
+
+"I am in group A and in group B, and I am not telling you who I am in either."
+
+```
+public:  root_a, domain_a, root_b, domain_b, nullifier, scope, message
+secret:  master, path_a, path_b
+
+s_a = H(5, master, domain_a);  H(1, s_a, 0) is in the tree of root_a
+s_b = H(5, master, domain_b);  H(1, s_b, 0) is in the tree of root_b
+nullifier = H(2, master, scope)
+```
+
+This nullifier comes from the master secret, not from a group identity, so it
+does not match the one a membership proof gives.
+
+## Weighted membership
+
+"I am a member with at least this much weight", or "with this role". The leaf
+holds a 64-bit weight next to the secret.
+
+```
+public:  root, nullifier, scope, message, min_weight, role_bit?, weight_commit
+secret:  s, weight, blinding, path
+
+H(1, s, weight) is in the tree of root, by path
+nullifier     = H(2, s, scope)
+weight_commit = H(7, weight, blinding)
+min_weight <= weight < 2^64
+bit role_bit of weight is 1        (if role_bit is given)
+```
+
+The weight itself stays hidden.
+
+## Rate limiting
+
+"One message per scope, or everyone learns my secret." Each signal carries one
+point of a line that is fixed by the member and the scope. One point says
+nothing. Two points give the line, and with it the secret.
+
+```
+public:  root, nullifier, scope, x, y        (x = hash of the message)
+secret:  s, path
+
+H(1, s, 0) is in the tree of root, by path
+nullifier = H(2, s, scope)
+y = s + H(6, s, scope) * x
+```
+
+```
+// Anyone who sees two signals with one nullifier and different x:
+a = (y1 - y2) / (x1 - x2)
+s = y1 - a * x1
+RlnSlasher.slashFromShares(...)              // removes the member on chain
+```
+
+Slashing works on chain. Checking the proof that a point is genuine does not
+yet, so a server has to do that before it accepts a signal.
+
+## Batching
+
+`ChorusBatchVerifier` checks several membership proofs at once. With 16 proofs in
+the 2^11 table, the cost falls from 1.39M to about 274k gas per proof.
+
+A batch has **one prover, which holds every member's secret**. It suits a party
+that already has them. It does not combine proofs that independent members made
+on their own devices.

@@ -1,0 +1,221 @@
+---
+title: Example apps
+description: Five small apps built on Chorus, with pseudocode, what each one hides, and what it does not.
+icon: Blocks
+---
+
+These apps are in the [Chorus](/libraries/chorus) repository. The contracts are
+tested with real proofs, and the Rust apps are programs you can run. They are
+short on purpose. Read the limits under each one
+before you copy it: none of them has been audited.
+
+| App | Idea | Uses | Runs |
+| --- | --- | --- | --- |
+| [Anonymous statements](#anonymous-statements) | "A member of this group said this" | Membership | On chain |
+| [Vouched group](#vouched-group) | Members admit newcomers without naming who vouched | Membership | On chain |
+| [Weekly endorsements](#weekly-endorsements) | Support that fades unless it is renewed | Membership | On chain |
+| [Linked identities](#linked-identities) | One person, two identities | Common control | Rust |
+| [Block list](#block-list) | Anonymous comments, except from blocked members | Non-membership | Rust |
+
+The three contracts share a pattern:
+
+```solidity
+function act(..., uint256 root, uint256 nullifier, bytes calldata proof) external {
+    if (spent[nullifier]) revert AlreadyDone();
+    group.verifyProof(groupId, root, nullifier, message, scopeOf(...), proof);
+    spent[nullifier] = true;
+    // the app's own effect
+}
+```
+
+They use `verifyProof` and keep their own nullifiers, so a copy of the proof
+sent to the registry cannot block them. Anyone can send the transaction, so a
+relayer can pay for it and the member's account never appears.
+
+## Anonymous statements
+
+A group of employees, residents or reviewers publishes texts that readers can
+trace to the group and to nobody in it. Each member has one statement per topic.
+
+```
+scope   = keccak(contract, topic)
+message = hashMessage(text)
+
+publish(topic, text, root, nullifier, proof):
+    require nullifier not spent
+    verifyProof(group, root, nullifier, hashMessage(text), scope(topic), proof)
+    spend nullifier
+    emit Statement(topic, nullifier, text)
+```
+
+The member's side, with the React Native package:
+
+```ts
+const appScope = BigInt(await publicClient.readContract({
+  address: board, abi: boardAbi, functionName: "scopeOf", args: [topic],
+}));
+
+const proof = await prove({
+  seed, group, leafIndex, siblings, root,
+  message: hashMessage(text),
+  appScope,
+});
+
+await relayer.send("publish", [topic, text, proof.root, proof.nullifier, proof.proof]);
+```
+
+**Hidden:** which member wrote it, and whether statements on two topics have the
+same author.
+**Not hidden:** writing style, facts that only one person knows, and the time.
+A group of three does not give much cover either.
+
+Source: `contracts/src/examples/AnonymousStatements.sol`
+
+## Vouched group
+
+A club with no administrator. Members vouch for an applicant, and at the
+threshold the contract adds the applicant to the group. Everyone sees how many
+members vouched, and nobody sees which.
+
+```
+scope   = keccak(contract, applicant)
+message = applicant                          // their identity commitment
+
+vouch(applicant, root, nullifier, proof):
+    require applicant is not a member
+    require nullifier not spent
+    verifyProof(group, root, nullifier, applicant, scope(applicant), proof)
+    spend nullifier
+    vouches[applicant] += 1
+    if vouches[applicant] == threshold:
+        group.addMember(applicant)
+```
+
+One vouch per member and applicant comes from the scope: a second one has the
+same nullifier.
+
+**Not solved:** `threshold` colluding members can admit any number of identities
+that they control. Vouching limits outsiders, not a colluding core. The contract
+also never removes anyone. If yours does, put a round number in the scope, or a
+removed applicant can never collect a second set of vouches.
+
+Source: `contracts/src/examples/VouchedGroup.sol`
+
+## Weekly endorsements
+
+Most reputation systems need a way to take trust back. Here trust runs out by
+itself: the week is part of the scope, so an endorsement counts for its week and
+members renew it if they still mean it.
+
+```
+week    = block.timestamp / 7 days
+scope   = keccak(contract, subject, week)
+message = 0                                  // the scope says it all
+
+endorse(subject, root, nullifier, proof):
+    require nullifier not spent
+    verifyProof(group, root, nullifier, 0, scope(subject, week), proof)
+    spend nullifier
+    count[subject][week] += 1
+
+score(subject) = max(count[subject][week], count[subject][week - 1])
+```
+
+The score is the **larger** of the last two weeks and never their sum. One
+member's endorsements in two weeks have unrelated nullifiers, so a sum would
+count that member twice and nobody could tell.
+
+Source: `contracts/src/examples/WeeklyEndorsements.sol`
+
+## Linked identities
+
+A housing co-op gives a discount to members who are also registered residents.
+The rosters of the two groups list unrelated commitments. Alice shows that one
+from each list is hers, without revealing the secret behind them.
+
+```
+desk:   challenge = random()
+alice:  proof = common_control.prove(master, residents.domain, coop.domain, challenge)
+desk:   take the challenge, so that it works only once
+        require id_resident in residents
+        require id_coop in coop
+        common_control.verify(id_resident, residents.domain,
+                              id_coop, coop.domain, challenge, proof)
+```
+
+```sh
+cargo run --release -p chorus-proof --example linked_identities
+```
+
+```
+accepted: one secret behind both identities (28464 byte proof)
+replayed: refused (no open challenge)
+another member's identity: refused (zero-check final claim)
+```
+
+**Revealed:** the desk now knows that the two identities belong together, and so
+does anyone it shows the proof to.
+**Not proved:** that one human holds them. Two people who share a secret pass
+this check.
+
+Source: `crates/chorus-proof/examples/linked_identities.rs`
+
+## Block list
+
+A members-only comment board. A comment comes with a proof that its author is a
+member, is not on the board's block list, and has not commented in this thread
+before.
+
+```
+scope   = groupScope(thread)
+message = hashMessage(text)
+
+author: w = witness(identity, members, blocked)     // fails if blocked
+        proof = non_membership.prove(w, scope, message)
+
+board:  require nullifier not spent
+        non_membership.verify(members.root, blocked.root,
+                              nullifier, scope, message, proof)
+        spend nullifier
+        publish text
+```
+
+```sh
+cargo run --release -p chorus-proof --example block_list
+```
+
+```
+text changed on the way: refused (zero-check final claim)
+member 8: published (53712 byte proof)
+member 8, same thread: refused (already commented in this thread)
+member 3, blocked: cannot prove (the identity is on the exclusion list)
+member 9, blocked just now: refused (zero-check final claim)
+```
+
+The board checks against its own current list, so blocking somebody also stops
+the proofs they made before.
+
+**Not solved:** a moderator can block an identity from the roster, but not "the
+author of this comment", because the comment does not say who that is. If you
+need consequences for a single anonymous message, look at
+[rate limiting](/libraries/chorus/features#rate-limiting), where breaking the
+rule is what reveals the secret.
+
+Source: `crates/chorus-proof/examples/block_list.rs`
+
+## Run them
+
+Chorus builds against a zkFetch checkout next to it, at
+the commit named in `ZKFETCH_REV`.
+
+```sh
+# The Rust apps
+cargo run --release -p chorus-proof --example linked_identities
+cargo run --release -p chorus-proof --example block_list
+
+# The contracts, with proofs that are checked in
+cd contracts && forge test --match-contract ExamplesTest
+
+# Make those proofs again
+cargo run --release -p chorus-proof --example app_vectors
+```

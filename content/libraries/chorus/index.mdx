@@ -17,6 +17,13 @@ learning _who_. Each member can signal only once per scope. It follows the
 with a hash-based argument. Nothing in Chorus uses a curve, a pairing or a
 lattice, so Shor's algorithm does not apply, and there is no trusted setup.
 
+Chorus is a prototype and has not been audited. Do not protect value with it.
+
+- [Protocol features](/libraries/chorus/features): every statement Chorus can
+  prove, with pseudocode, and where each one can be verified.
+- [Example apps](/libraries/chorus/examples): five small apps, from anonymous
+  statements to a block list.
+
 ## How it compares
 
 | | Semaphore | Chorus |
@@ -45,10 +52,17 @@ tree node     = P2(left, right, 0, 256 + h)[0] at height h
 Height tags stop "subtree smuggling", where a member registers a subtree root
 as their own leaf. A forgery would need a Poseidon2 collision across tags.
 
-**One wallet, many groups.** A wallet signs a fixed message once (ECDSA,
-passkey or leanSig) to derive a master secret, and joins each group with its
-own identity, `s = H(5, master, groupDomain)`. Your leaves therefore cannot be
-linked across groups, registries or chains.
+**One wallet, many groups.** A wallet holds one master secret and joins each
+group with its own identity, `s = H(5, master, groupDomain)`. Your leaves
+therefore cannot be linked across groups, registries or chains, unless you
+[choose to link two of them](/libraries/chorus/features#common-control-same-secret-two-identities).
+
+**Where the master secret comes from.** Use 32 random bytes, kept in secure
+storage and backed up like a recovery phrase. Deriving it from a deterministic
+wallet signature also works and needs no backup, but the identity is then only as
+strong as that signature: if the wallet key is an elliptic-curve key, a quantum
+computer that recovers it can recreate the signature, and with it your master
+secret. Anyone who gets you to sign the same message can do that today.
 
 ### The proof
 
@@ -83,7 +97,7 @@ one fixed statement directly instead:
 | 2^13 | ≈ 4.6 × 10^18 | 53.6 KB | 0.40 s | 2,164,240 |
 
 Each gas total sits at the calldata floor, so the proof bytes dominate the
-cost. Adding a member to the group costs about 225k gas on its own, or 128k per
+cost. Adding a member to the group costs about 225k gas on its own, or 44k per
 member when added in a batch.
 
 ## Security
@@ -106,14 +120,18 @@ would grow by about a third.
 
 To prove membership you need your Merkle path, but asking a server for "the
 path of leaf `i`" tells it who is about to prove. Chorus fetches paths with
-**doubly stateless batch RLWE PIR**:
+**stateless RLWE PIR** (YPIR):
 
-- There are no client keys and no hints, so sessions cannot be linked, and the
-  database needs no refresh when the tree grows.
-- Each tree level is a single bucket, queried once.
-- The top levels, about 64 KB, are downloaded in the clear.
+- There are no client keys and no hints, so sessions cannot be linked, and
+  there is nothing to refresh when the tree grows.
+- The top of the tree, at most 256 KB and the same for everyone, is downloaded
+  in the clear. The levels below it take one query for groups of up to 2^20
+  members: about 490 KB up and 36 KB down.
 - The path is checked against the on-chain root, which catches a server that
   answers wrongly on purpose.
+
+PIR hides which leaf you asked for, not your IP address or your timing. Use an
+anonymous transport, and wait a random delay before you send the proof.
 
 Small groups can rebuild paths from the contract's `MemberAdded` logs instead.
 
@@ -126,25 +144,33 @@ It is not published to npm yet, so build it from the Chorus repository.
 
 ```ts
 import {
-  identityCommitment, merklePath, prove,
+  identityCommitment, merklePath, prove, hashMessage,
   validateProofArgs, chorusGroupAbi,
 } from "react-native-nitro-chorus";
 
 const group = { chainId: 1, registry: "0x…ChorusGroup", groupId: 0n };
 
-// A deterministic wallet signature over a fixed message is the master seed.
-const seed = await wallet.signMessage({ message: "Chorus identity v1" });
+// The master seed: 32 random bytes, created once and kept in secure storage.
+// `loadOrCreateSeed` is your app's own function.
+const seed: Uint8Array = await loadOrCreateSeed();
 
 // Join once: register this leaf with addMember(groupId, leaf).
 const leaf = identityCommitment(seed, group);
 
 // Later, prove membership and signal.
 const path = await merklePath(leaves, myIndex);
+const root = await publicClient.readContract({
+  address: group.registry,
+  abi: chorusGroupAbi,
+  functionName: "root",
+  args: [group.groupId],
+});
 const proof = await prove({
   seed, group,
   leafIndex: myIndex,
   siblings: path.siblings,
-  message: 1n,
+  root, // from the chain: a path that does not reach it is refused
+  message: hashMessage("gm"),
   appScope: 42n,
 });
 
@@ -152,7 +178,7 @@ await walletClient.writeContract({
   address: group.registry,
   abi: chorusGroupAbi,
   functionName: "validateProof",
-  args: validateProofArgs(proof, group.groupId, 42n),
+  args: validateProofArgs(proof, group, 42n),
 });
 ```
 
@@ -160,7 +186,12 @@ await walletClient.writeContract({
   the reference verifier before returning it, which costs about 1 ms.
 - `nullifierOf(seed, group, appScope)` lets the app check whether you have
   already signalled in a scope, before you spend time proving.
-- `enableGpuPow()` moves the proof-of-work grinding to Metal or Vulkan.
+- `fetchPath({ server, leaf, leafIndex, root })` fetches the path over PIR
+  instead of rebuilding it from every leaf.
+- `enableGpu()` moves the commitment and the proof-of-work grinding to Metal or
+  Vulkan. iOS forbids GPU work in the background, so prove in the foreground.
+- The package makes membership proofs only. The other statements on the
+  [features page](/libraries/chorus/features) are available from Rust.
 - Only arm64 is supported. iOS needs an A14 chip or newer.
 
 ### Contracts
@@ -169,7 +200,18 @@ await walletClient.writeContract({
 | --- | --- |
 | `ChorusGroup` | Groups as LeanIMTs, member management with ERC-7913 admins, nullifier tracking, and `validateProof` |
 | `ChorusVerifier` | Stateless on-chain verifier: `verify(uint256[4] pub, bytes proof)` |
+| `BlindVote` | Anonymous voting: one vote per member and proposal, sent by any relayer |
+| `CoercionResistantVote` | Commit–reveal voting where a later ballot replaces an earlier one |
+| `RlnSlasher` | Removes a member whose secret was recovered from two rate-limit shares |
+| `ChorusBatchVerifier` | Several membership proofs from one prover in one check |
 | `Poseidon2` | Poseidon2 in Solidity, about 18.7k gas per hash |
 
 `ChorusGroup.validateProof` binds the app's scope to the group, so nullifiers
 never collide across groups.
+
+**Apps that credit a proof to someone must not use `validateProof`.** Anyone who
+sees a proof in the mempool can submit it to `validateProof` first and spend its
+nullifier, and the app's own call then fails. A tally, a claim or a post should
+call `verifyProof`, which spends nothing, keep its own set of nullifiers, and
+put its own address in the app scope. Every contract on the
+[examples page](/libraries/chorus/examples) does this.
