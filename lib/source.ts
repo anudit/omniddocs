@@ -8,15 +8,9 @@ import {
   NodeJsIcon,
   EyeOffIcon2,
 } from "@/components/icons";
-import { createOpenAPI } from "fumadocs-openapi/server";
 import { FingerprintIcon } from "@/components/icons/FingerprintIcon";
 import { SearchIcon } from "@/components/icons/SearchIcon";
 import { BookTextIcon } from "@/components/icons/BookIcon";
-import { TelescopeIcon } from "@/components/icons/TelescopeIcon";
-
-export const openapi = createOpenAPI({
-  // options
-});
 
 const docs = defineDocs({
   dir: "content",
@@ -39,8 +33,6 @@ export const source = loader(docs.toFumadocsSource(), {
       return createElement(SearchIcon);
     if (icon.toLowerCase() == "BookTextIcon".toLowerCase())
       return createElement(BookTextIcon);
-    if (icon.toLowerCase() == "TelescopeIcon".toLowerCase())
-      return createElement(TelescopeIcon);
 
     if (icon in icons) return createElement(icons[icon as keyof typeof icons]);
   },

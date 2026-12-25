@@ -6,30 +6,18 @@
     "build": "next build",
     "dev": "next dev",
     "start": "next start",
-    "postbuild": "next-sitemap",
     "outdated": "bunx npm-check-updates --interactive"
   },
   "dependencies": {
     "@tailwindcss/postcss": "^4.3.5",
-    "autoprefixer": "^10.7.1",
-    "babel-plugin-react-compiler": "1.0.0",
     "fumadocs-core": "17.0.2",
     "fumadocs-mdx": "16.1.5",
-    "fumadocs-openapi": "^13.0.0",
     "fumadocs-ui": "17.0.2",
     "lucide-react": "^1.94.0",
-    "motion": "^15.0.3",
     "next": "16.5.3",
-    "next-sitemap": "^4.2.3",
-    "postcss": "^8.5.35",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "remark": "^15.0.1",
-    "shiki": "^4.6.1",
-    "strip-markdown": "^6.0.0",
-    "tailwindcss": "^4.3.5",
-    "unist-util-visit": "^5.2.0",
-    "viem": "^2.58.14"
+    "tailwindcss": "^4.3.5"
   },
   "devDependencies": {
     "@types/mdx": "^2.0.14",

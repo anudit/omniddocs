@@ -3,8 +3,6 @@
   "pages": [
     "deployments",
     "subgraph",
-    "transaction-relay",
-    "explorer",
-    "console"
+    "transaction-relay"
   ]
 }

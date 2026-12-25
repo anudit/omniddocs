@@ -33,3 +33,71 @@
 :root:not(.dark) ::selection {
   background: hsl(40, 40%, 84%);
 }
+
+/* Sidebar icon animations, played while the icon is hovered. */
+@media (prefers-reduced-motion: no-preference) {
+  .animated-icon:hover .icon-wiggle {
+    animation: icon-wiggle 0.6s ease-in-out;
+  }
+  .animated-icon:hover .icon-scan {
+    animation: icon-scan 1s ease-in-out;
+  }
+  .animated-icon:hover .icon-trace {
+    animation: icon-trace 2s linear;
+  }
+  .animated-icon:hover .icon-redraw {
+    animation: icon-redraw 0.6s ease-in-out;
+  }
+}
+
+@keyframes icon-wiggle {
+  20% {
+    transform: rotate(-8deg);
+  }
+  50% {
+    transform: translateY(-2px) scale(1.04) rotate(8deg);
+  }
+  80% {
+    transform: rotate(-8deg);
+  }
+}
+
+@keyframes icon-scan {
+  33% {
+    transform: translate(0, -4px);
+  }
+  66% {
+    transform: translate(-3px, 0);
+  }
+}
+
+/* The two below need pathLength={1} on the path. */
+@keyframes icon-trace {
+  0% {
+    opacity: 0;
+    stroke-dasharray: 0.1 1;
+  }
+  6% {
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    stroke-dasharray: 1 1;
+  }
+}
+
+@keyframes icon-redraw {
+  from {
+    opacity: 0;
+    stroke-dasharray: 0 1;
+    stroke-dashoffset: 0;
+  }
+  to {
+    opacity: 1;
+    stroke-dasharray: 2 1;
+    stroke-dashoffset: -2;
+  }
+}
