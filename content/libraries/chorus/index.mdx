@@ -162,6 +162,12 @@ path of leaf `i`" tells it who is about to prove. Chorus fetches paths with
   per epoch instead of about 19 s.
 - Group and query sizes come from the server, so the client caps them before it
   allocates memory. The largest supported group is 2^28 members.
+- Exclusion lists work the same way. A non-membership proof needs the list
+  entry just below your commitment, and asking for it in the clear would show
+  where you sort. The client downloads a clear fence of bucket starts (at most
+  128 KB), fetches its bucket over PIR, then fetches that entry's path over PIR.
+  This is in the Rust library (`chorus_pir::exclusion`). The server endpoint and
+  the mobile binding are not built yet.
 
 PIR hides which leaf you asked for, not your IP address or your timing. Use an
 anonymous transport, and wait a random delay before you send the proof.
@@ -223,8 +229,11 @@ await walletClient.writeContract({
   instead of rebuilding it from every leaf.
 - `enableGpu()` moves the commitment and the proof-of-work grinding to Metal or
   Vulkan. iOS forbids GPU work in the background, so prove in the foreground.
-- The package makes membership proofs only. The other statements on the
-  [features page](/libraries/chorus/features) are available from Rust.
+- The package makes every proof on the
+  [features page](/libraries/chorus/features), except batches. The proofs other
+  than membership are `proveCommonControl`, `proveNonMembership`,
+  `proveIntersect`, `proveRln` and `proveWeighted`. Their calldata comes from
+  `statementCalldata`, for the typed verifier contracts.
 - Only arm64 is supported. iOS needs an A14 chip or newer.
 
 ### Contracts
@@ -237,10 +246,21 @@ await walletClient.writeContract({
 | `CoercionResistantVote` | Commit–reveal voting where a later ballot replaces an earlier one. Despite the name, a voter can still prove how they voted |
 | `RlnSlasher` | Removes a member whose secret was recovered from two rate-limit shares |
 | `ChorusBatchVerifier` | Several membership proofs from one prover in one check |
+| `CommonControlVerifier`, `NonMembershipVerifier`, `IntersectVerifier`, `RlnVerifier`, `WeightedVerifier` | The statements beyond membership, each stored as a description that one shared engine (`ChorusCircuitVerifier`) checks |
 | `Poseidon2` | Poseidon2 in Solidity, about 18.3k gas per hash |
 
 `ChorusGroup.validateProof` binds the app's scope to the group, so nullifiers
 never collide across groups.
+
+Members can leave a group without the admin (`leaveGroup`, about 1.84M gas).
+They prove that they know the secret behind their leaf without revealing it.
+If the admin has turned it on with `setSelfRotation`, members can also replace
+their leaf (`rotateCommitment`), for example after moving to a new seed. It is
+off by default because a new secret has new nullifiers, so a member could act
+again in a scope they already used. Like an admin removal, both calls revoke
+the group's older roots, and proofs made against those roots have to be made
+again. In React Native, `leaveGroup` and `rotateCommitment` return the proof and
+the calldata.
 
 **Apps that credit a proof to someone must not use `validateProof`.** Anyone who
 sees a proof in the mempool can submit it to `validateProof` first and spend its

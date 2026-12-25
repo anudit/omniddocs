@@ -10,16 +10,23 @@ lists the statements, with pseudocode for the prover and the verifier.
 | Feature | What it proves | Verified in |
 | --- | --- | --- |
 | [Membership](#membership) | A member of the group signals, once per scope | Solidity and Rust |
-| [Common control](#common-control-same-secret-two-identities) | Two visible identities share one secret | Rust |
-| [Non-membership](#non-membership-in-the-group-not-on-the-list) | A hidden member is not on a public list | Rust |
-| [Intersection](#intersection-a-member-of-both-groups) | A hidden member of group A is also in group B | Rust |
-| [Weighted membership](#weighted-membership) | A hidden member has at least a given weight or a given role | Rust |
-| [Rate limiting](#rate-limiting) | Two signals in one scope reveal the sender's secret | Rust |
+| [Common control](#common-control-same-secret-two-identities) | Two visible identities share one secret | Solidity and Rust |
+| [Non-membership](#non-membership-in-the-group-not-on-the-list) | A hidden member is not on a public list | Solidity and Rust |
+| [Intersection](#intersection-a-member-of-both-groups) | A hidden member of group A is also in group B | Solidity and Rust |
+| [Weighted membership](#weighted-membership) | A hidden member has at least a given weight or a given role | Solidity and Rust |
+| [Rate limiting](#rate-limiting) | Two signals in one scope reveal the sender's secret | Solidity and Rust |
 | [Batching](#batching) | Several membership proofs from one prover, in one check | Solidity and Rust |
 
-"Rust" means there is no on-chain verifier yet: a server or another client
-checks the proof. All of them are experimental and unaudited, and membership is
-the only one with a frozen wire format.
+Every statement can be proved from Rust and from the React Native package, and
+checked by a Solidity verifier: `ChorusVerifier` for membership and
+`ChorusBatchVerifier` for batches. The others are checked by a typed contract
+each: `CommonControlVerifier`, `NonMembershipVerifier`, `IntersectVerifier`,
+`RlnVerifier` and `WeightedVerifier`. All of them are experimental and
+unaudited, and membership is the only one with a frozen wire format.
+
+The five typed contracts share one engine. Each statement is stored as a short
+description, and one verifier checks all of them (see the
+[gas table](#on-chain-cost)).
 
 In the pseudocode, `H(tag, a, b)` is one Poseidon2 permutation,
 `P2(a, b, 0, tag)[0]`.
@@ -237,6 +244,10 @@ bit role_bit of weight is 1        (if role_bit is given)
 
 The weight itself stays hidden.
 
+On chain, `WeightedVerifier` checks the statement without a role bit, and
+`minWeight` is a `uint64`. A role is part of the statement, so each role gets
+its own verifier deployment.
+
 ## Rate limiting
 
 "One message per scope, or everyone learns my secret." Each signal carries one
@@ -276,3 +287,21 @@ on their own devices.
 
 The proofs in a batch are independent, so the same nullifier can appear twice.
 Your contract has to spend each one.
+
+## On-chain cost
+
+Execution gas on the typed verifiers, measured with forge. `L` is the verifier's
+`LOG_SLOTS`, and the brackets give the deepest groups it takes. Calldata costs
+about 16 gas more per proof byte.
+
+| Statement | Contract | `L` (max depth) | Gas | Proof |
+| --- | --- | --- | --- | --- |
+| Common control | `CommonControlVerifier` | 3 | 530k | 27.8 KB |
+| Non-membership | `NonMembershipVerifier` | 5 (group 9, list 8) | 1.58M | 43.1 KB |
+| | | 6 (group 25, list 24) | 2.11M | 53.3 KB |
+| Intersection | `IntersectVerifier` | 5 (14 and 13) | 913k | 43.2 KB |
+| | | 6 (30 and 29) | 1.45M | 53.6 KB |
+| Rate limiting | `RlnVerifier` | 4 (13) | 751k | 34.4 KB |
+| | | 5 (29) | 944k | 42.8 KB |
+| Weighted membership | `WeightedVerifier` | 4 (11) | 793k | 34.2 KB |
+| | | 5 (27) | 987k | 42.6 KB |
