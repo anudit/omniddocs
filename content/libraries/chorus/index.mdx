@@ -1,39 +1,54 @@
 ---
 title: Chorus
-description: Post-quantum anonymous group membership, in the style of Semaphore. Prove you belong to a group, without saying which member you are.
+description: Post-quantum anonymous group membership. Prove you belong to a group, without saying which member you are.
 icon: Users
 ---
 
 <img
   src="/libraries/chorus.webp"
   alt="A crowd of hand-drawn faces"
-  className="w-full h-56 object-cover rounded-xl border"
+  width={2688}
+  height={1512}
+  className="w-full h-auto border"
 />
 
 Chorus lets a member of a group send a signal, such as a vote, a post or an
 endorsement, that anyone can verify came from _someone_ in the group, without
-learning _who_. Each member can signal only once per scope. It follows the
-[Semaphore](/protocol/zk-proofs) model, but replaces its elliptic-curve proof
-with a hash-based argument. Nothing in Chorus uses a curve, a pairing or a
-lattice, so Shor's algorithm does not apply, and there is no trusted setup.
-
-Chorus is a prototype and has not been audited. Do not protect value with it.
+learning _who_. Each member can signal only once per scope. The proof is a
+hash-based argument. Nothing in Chorus uses a curve, a pairing or a lattice, so
+Shor's algorithm does not apply, and there is no trusted setup.
 
 - [Protocol features](/libraries/chorus/features): every statement Chorus can
   prove, with pseudocode, and where each one can be verified.
 - [Example apps](/libraries/chorus/examples): five small apps, from anonymous
   statements to a block list.
 
-## How it compares
+## The name
 
-| | Semaphore | Chorus |
-| --- | --- | --- |
-| Proof system | Groth16 over BN254 pairings | A dedicated sum-check argument with a hash-based commitment |
-| Trusted setup | Yes | No |
-| Broken by Shor's algorithm | Yes, because it relies on pairings | No: it uses no curve |
-| Hash | Poseidon | Poseidon2 (BN254, `t = 4`) |
-| Proof size | Small, constant | 34–54 KB |
-| L1 verification gas | Low | 1.4M–2.2M |
+In a chorus, you hear the song and you know it came from the singers on stage,
+but you cannot pick out whose voice sang which note. Anonymous signalling works
+the same way: everyone can check that a signal came from the group, and no one
+can tell which member sent it.
+
+| In a chorus | In the protocol |
+| --- | --- |
+| **The singers** | The group. Its list of members can be public. |
+| **A voice** | A signal, such as a vote or a post. Anyone can hear it, and anyone can verify that a member sent it. |
+| **Whose voice it was** | The identity behind the signal. The proof does not reveal it. |
+
+As with a real chorus, the more singers there are, the harder it is to single
+one out. In a group of two, a listener already has an even chance of guessing.
+
+## At a glance
+
+| | Chorus |
+| --- | --- |
+| Proof system | A dedicated sum-check argument with a hash-based commitment |
+| Trusted setup | No |
+| Broken by Shor's algorithm | No: it uses no curve |
+| Hash | Poseidon2 (BN254, `t = 4`) |
+| Proof size | 34–54 KB |
+| L1 verification gas | 1.4M–2.2M |
 
 ## How it works
 
@@ -82,7 +97,7 @@ storage.
 
 ### The proof
 
-The statement is the same as Semaphore's. Given the public inputs
+Given the public inputs
 `root, nullifier, scope, message`, the prover knows a secret `s` and a Merkle
 path such that:
 
