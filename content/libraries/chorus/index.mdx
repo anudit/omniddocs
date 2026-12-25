@@ -129,6 +129,8 @@ path of leaf `i`" tells it who is about to prove. Chorus fetches paths with
   members: about 490 KB up and 36 KB down.
 - The path is checked against the on-chain root, which catches a server that
   answers wrongly on purpose.
+- The server needs no database. It rebuilds the group from the contract's events
+  and checks the result against the root on chain, so anyone can start one.
 - Group and query sizes come from the server, so the client caps them before it
   allocates memory. The largest supported group is 2^28 members.
 
