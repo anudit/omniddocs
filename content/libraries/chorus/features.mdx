@@ -268,7 +268,7 @@ yet, so a server has to do that before it accepts a signal.
 ## Batching
 
 `ChorusBatchVerifier` checks several membership proofs at once. With 16 proofs in
-the 2^11 table, the cost falls from 1.39M to about 278k gas per proof.
+the 2^11 table, the cost falls from 1.39M to about 245k gas per proof.
 
 A batch has **one prover, which holds every member's secret**. It suits a party
 that already has them. It does not combine proofs that independent members made

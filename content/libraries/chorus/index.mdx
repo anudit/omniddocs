@@ -105,7 +105,7 @@ where every member needs a new commitment. If yours may outgrow the limit,
 deploy `new ChorusVerifier(5)`.
 
 Each gas total sits at the calldata floor, so the proof bytes dominate the
-cost. Adding a member to the group costs about 225k gas on its own, or 44.5k per
+cost. Adding a member to the group costs about 222k gas on its own, or 44.1k per
 member when added in a batch.
 
 ## Security
@@ -218,7 +218,7 @@ await walletClient.writeContract({
 | `CoercionResistantVote` | Commit–reveal voting where a later ballot replaces an earlier one. Despite the name, a voter can still prove how they voted |
 | `RlnSlasher` | Removes a member whose secret was recovered from two rate-limit shares |
 | `ChorusBatchVerifier` | Several membership proofs from one prover in one check |
-| `Poseidon2` | Poseidon2 in Solidity, about 18.7k gas per hash |
+| `Poseidon2` | Poseidon2 in Solidity, about 18.3k gas per hash |
 
 `ChorusGroup.validateProof` binds the app's scope to the group, so nullifiers
 never collide across groups.
