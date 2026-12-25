@@ -104,7 +104,7 @@ member when added in a batch.
 
 | Property | Level | Why |
 | --- | --- | --- |
-| Soundness, classical | **128 bits** | The union of every v16 term, with parameters derived from the Johnson bound. Its proximity-gap premise is proved in ArkLib. |
+| Soundness, classical | **128 bits** | A cheater who makes 2^64 hash queries succeeds with probability at most 2^-128. This is the union of every v16 term, with parameters derived from the Johnson bound. Its proximity-gap premise is proved in ArkLib. |
 | Soundness, quantum (query model) | ≈ 85 bits | Generic quantum collision search on 32-byte Keccak digests. Cost models that charge for memory and parallelism find no attack better than about `2^128`. |
 | Grinding under Grover | ≈ 96 bits | Proof-of-work (`QUERY_POW = 24`) and query counts are sized for classical attackers. |
 | Hiding | **Statistical** | A proof reveals nothing about `s`, even to a future quantum computer. |
@@ -129,6 +129,8 @@ path of leaf `i`" tells it who is about to prove. Chorus fetches paths with
   members: about 490 KB up and 36 KB down.
 - The path is checked against the on-chain root, which catches a server that
   answers wrongly on purpose.
+- Group and query sizes come from the server, so the client caps them before it
+  allocates memory. The largest supported group is 2^28 members.
 
 PIR hides which leaf you asked for, not your IP address or your timing. Use an
 anonymous transport, and wait a random delay before you send the proof.
@@ -201,7 +203,7 @@ await walletClient.writeContract({
 | `ChorusGroup` | Groups as LeanIMTs, member management with ERC-7913 admins, nullifier tracking, and `validateProof` |
 | `ChorusVerifier` | Stateless on-chain verifier: `verify(uint256[4] pub, bytes proof)` |
 | `BlindVote` | Anonymous voting: one vote per member and proposal, sent by any relayer |
-| `CoercionResistantVote` | Commit–reveal voting where a later ballot replaces an earlier one |
+| `CoercionResistantVote` | Commit–reveal voting where a later ballot replaces an earlier one. Despite the name, a voter can still prove how they voted |
 | `RlnSlasher` | Removes a member whose secret was recovered from two rate-limit shares |
 | `ChorusBatchVerifier` | Several membership proofs from one prover in one check |
 | `Poseidon2` | Poseidon2 in Solidity, about 18.7k gas per hash |
@@ -215,3 +217,7 @@ nullifier, and the app's own call then fails. A tally, a claim or a post should
 call `verifyProof`, which spends nothing, keep its own set of nullifiers, and
 put its own address in the app scope. Every contract on the
 [examples page](/libraries/chorus/examples) does this.
+
+The contracts are built with the Solar compiler, whose code generator is new.
+Before a deployment, run the contract tests on standard `solc` as well. The
+Chorus README has the command.

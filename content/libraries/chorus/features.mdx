@@ -56,6 +56,10 @@ made just before a removal is refused (`RevokedRoot`) and has to be made again.
 Without removals, a replaced root stays valid for a time that is set when the
 registry is deployed.
 
+A nullifier belongs to an identity, not to a person. Someone who gets a new
+commitment in the group also gets a new nullifier, and can act again in a scope
+they already used. Replace members between votes, not during one.
+
 ## Membership
 
 "I am in this group, and this is my only signal in this scope."
@@ -213,6 +217,8 @@ nullifier = H(2, master, scope)
 This nullifier comes from the master secret, not from a group identity, so it
 does not match the one a membership proof gives.
 
+The two groups must be different. Naming one group twice is refused.
+
 ## Weighted membership
 
 "I am a member with at least this much weight", or "with this role". The leaf
@@ -238,7 +244,7 @@ point of a line that is fixed by the member and the scope. One point says
 nothing. Two points give the line, and with it the secret.
 
 ```
-public:  root, nullifier, scope, x, y        (x = hash of the message)
+public:  root, nullifier, scope, x, y        (x = hash of the message, never 0)
 secret:  s, path
 
 H(1, s, 0) is in the tree of root, by path
@@ -253,6 +259,9 @@ s = y1 - a * x1
 RlnSlasher.slashFromShares(...)              // removes the member on chain
 ```
 
+`x` must never be 0, because `y` would then be the secret itself. The prover and
+the verifier both refuse it.
+
 Slashing works on chain. Checking the proof that a point is genuine does not
 yet, so a server has to do that before it accepts a signal.
 
@@ -264,3 +273,6 @@ the 2^11 table, the cost falls from 1.39M to about 274k gas per proof.
 A batch has **one prover, which holds every member's secret**. It suits a party
 that already has them. It does not combine proofs that independent members made
 on their own devices.
+
+The proofs in a batch are independent, so the same nullifier can appear twice.
+Your contract has to spend each one.
