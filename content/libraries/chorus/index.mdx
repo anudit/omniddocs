@@ -47,8 +47,8 @@ one out. In a group of two, a listener already has an even chance of guessing.
 | Trusted setup | No |
 | Broken by Shor's algorithm | No: it uses no curve |
 | Hash | Poseidon2 (BN254, `t = 4`) |
-| Proof size | 34–54 KB |
-| L1 verification gas | 1.4M–2.2M |
+| Proof size | 38–61 KB |
+| L1 verification gas | 1.5M–2.4M |
 
 ## How it works
 
@@ -121,19 +121,26 @@ one fixed statement directly instead:
 
 ### Costs
 
-| Table | Max members | Proof | Prove (12 cores) | L1 gas |
-| --- | ---: | ---: | ---: | ---: |
-| 2^11 | 16,384 | 34.3 KB | 0.4–0.6 s | 1,392,190 |
-| 2^12 | ≈ 1.07 billion | 43.1 KB | 0.36 s | 1,742,690 |
-| 2^13 | ≈ 4.6 × 10^18 | 52.8 KB | 0.40 s | 2,132,180 |
+| Table | Max members | Proof | Prove (12 cores) | Prove (1 core) | L1 gas |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 2^11 | 16,384 | 37.7 KB | 48 ms | 0.31 s | 1,531,050 |
+| 2^12 (default) | ≈ 1.07 billion | 48.7 KB | 75 ms | 0.53 s | 1,967,250 |
+| 2^13 | ≈ 4.6 × 10^18 | 60.4 KB | 97 ms | 0.58 s | 2,433,850 |
 
-**Which table to use.** Deploy `new ChorusVerifier(4)` (the 2^11 table) if the
-group will never add more than 16,384 members. It is the cheapest, and the
-provers pick it by default. The choice is final for a `ChorusGroup` registry.
-Removed members keep their slot, so count everyone who will ever be added.
-Replacing a member reuses the slot. A full group has to move to a new registry,
-where every member needs a new commitment. If yours may outgrow the limit,
-deploy `new ChorusVerifier(5)`.
+The commitment runs with the **FAST18** parameters by default: a 2^18
+Reed–Solomon domain and 16 bits of proof-of-work, still at 128-bit soundness.
+A proof takes 1.0–1.9 s in single-threaded WebAssembly and 0.3–0.7 s on one
+core of an iOS simulator. The older **frozen** parameters
+(`ChorusFrozenVerifier`) make proofs 10–14% smaller and cheaper (1.39M–2.13M
+gas), but the prover does 4–10× more work.
+
+**Which table to use.** `new ChorusVerifier(5)` (the 2^12 table) is the
+default, and the provers pick it. The choice is final for a `ChorusGroup`
+registry. Removed members keep their slot, so count everyone who will ever be
+added. Replacing a member reuses the slot. A full group has to move to a new
+registry, where every member needs a new commitment. A group that will never
+add more than 16,384 members can deploy `new ChorusVerifier(4)` (the 2^11
+table, 436k less gas per proof) and prove with `logSlots: 4`.
 
 Each gas total sits at the calldata floor, so the proof bytes dominate the
 cost. Adding a member to the group costs about 222k gas on its own, or 44.1k per
@@ -145,7 +152,7 @@ member when added in a batch.
 | --- | --- | --- |
 | Soundness, classical | **128 bits** | A cheater who makes 2^64 hash queries succeeds with probability at most 2^-128. This is the union of every v16 term, with parameters derived from the Johnson bound. Its proximity-gap premise is proved in ArkLib. |
 | Soundness, quantum (query model) | ≈ 85 bits | Generic quantum collision search on 32-byte Keccak digests. Cost models that charge for memory and parallelism find no attack better than about `2^128`. |
-| Grinding under Grover | ≈ 96 bits | Proof-of-work (`QUERY_POW = 24`) and query counts are sized for classical attackers. |
+| Grinding under Grover | ≈ 97 bits | Proof-of-work (`QUERY_POW = 16`) and query counts are sized for classical attackers. |
 | Hiding | **Statistical** | A proof reveals nothing about `s`, even to a future quantum computer. |
 
 What a quantum adversary could attack is **soundness**, meaning forging _new_
@@ -267,7 +274,7 @@ await walletClient.writeContract({
 `ChorusGroup.validateProof` binds the app's scope to the group, so nullifiers
 never collide across groups.
 
-Members can leave a group without the admin (`leaveGroup`, about 1.84M gas).
+Members can leave a group without the admin (`leaveGroup`, about 2.03M gas).
 They prove that they know the secret behind their leaf without revealing it.
 If the admin has turned it on with `setSelfRotation`, members can also replace
 their leaf (`rotateCommitment`), for example after moving to a new seed. It is
