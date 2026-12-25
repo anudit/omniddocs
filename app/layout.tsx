@@ -1,21 +1,37 @@
 import "./global.css";
 import { RootProvider } from "fumadocs-ui/provider/next";
-import { Inter } from "next/font/google";
+import { EB_Garamond, Geist, Geist_Mono } from "next/font/google";
 import type { ReactNode } from "react";
 
 import { DocsLayout } from "fumadocs-ui/layouts/docs";
 import { baseOptions } from "@/app/layout.config";
 import { source } from "@/lib/source";
 
-const inter = Inter({
+const geist = Geist({
   subsets: ["latin"],
+  variable: "--font-geist",
+});
+
+const geistMono = Geist_Mono({
+  subsets: ["latin"],
+  variable: "--font-geist-mono",
+});
+
+const garamond = EB_Garamond({
+  subsets: ["latin"],
+  style: ["normal", "italic"],
+  variable: "--font-eb-garamond",
 });
 
 export default function Layout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={inter.className} suppressHydrationWarning>
+    <html
+      lang="en"
+      className={`${geist.variable} ${geistMono.variable} ${garamond.variable} antialiased`}
+      suppressHydrationWarning
+    >
       <>
-        <meta name="msapplication-TileColor" content="#f9f7f2" />
+        <meta name="msapplication-TileColor" content="#f4efee" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <meta httpEquiv="Content-Language" content="en" />
         <meta
@@ -37,12 +53,12 @@ export default function Layout({ children }: { children: ReactNode }) {
         <meta
           name="theme-color"
           media="(prefers-color-scheme: light)"
-          content="#f9f7f2"
+          content="#f4efee"
         />
         <meta
           name="theme-color"
           media="(prefers-color-scheme: dark)"
-          content="black"
+          content="#1d1b1b"
         />
         <link rel="manifest" href="/manifest.json" />
       </>

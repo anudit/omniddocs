@@ -53,8 +53,8 @@ export default async function Page(props: {
         style: "clerk",
       }}
     >
-      <DocsTitle>{page.data.title}</DocsTitle>
-      <DocsDescription>{page.data.description}</DocsDescription>
+      <DocsTitle className="font-serif text-4xl leading-tight font-normal">{page.data.title}</DocsTitle>
+      <DocsDescription className="text-base">{page.data.description}</DocsDescription>
       <DocsBody>
         <MDX components={{ ...mdxComponents }} />
       </DocsBody>

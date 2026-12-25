@@ -1,37 +1,132 @@
 @import "tailwindcss";
-@import "fumadocs-ui/css/ocean.css";
+@import "fumadocs-ui/css/neutral.css";
 @import "fumadocs-ui/css/preset.css";
 
 /*
- * Light mode: warm paper. Dark mode keeps the ocean palette from ocean.css
- * untouched; `:not(.dark)` keeps these overrides out of it.
+ * Palette and type modelled on algebrica.org: rose-grey paper, warm ink,
+ * hairline rules, no accent hue. EB Garamond for reading, Geist for interface,
+ * Geist Mono for code and small labels.
  */
-:root:not(.dark) {
-  --color-fd-background: hsl(42, 33%, 97%);
-  --color-fd-foreground: hsl(30, 12%, 13%);
-  --color-fd-muted: hsl(40, 22%, 92.5%);
-  --color-fd-muted-foreground: hsl(30, 7%, 40%);
-  --color-fd-popover: hsl(42, 38%, 98.5%);
-  --color-fd-popover-foreground: hsl(30, 12%, 13%);
-  --color-fd-card: hsl(42, 36%, 98.5%);
-  --color-fd-card-foreground: hsl(30, 12%, 13%);
-  --color-fd-border: hsl(36, 18%, 86%);
-  --color-fd-primary: hsl(28, 14%, 15%);
-  --color-fd-primary-foreground: hsl(42, 33%, 97%);
-  --color-fd-secondary: hsl(40, 24%, 93%);
-  --color-fd-secondary-foreground: hsl(30, 12%, 13%);
-  --color-fd-accent: hsl(39, 24%, 90.5%);
-  --color-fd-accent-foreground: hsl(30, 12%, 13%);
-  --color-fd-ring: hsl(32, 22%, 55%);
+@theme inline {
+  --font-sans: var(--font-geist), Arial, "Helvetica Neue", Helvetica, sans-serif;
+  --font-serif: var(--font-eb-garamond), Georgia, "Times New Roman", Times, serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, Menlo, monospace;
 }
 
-/* A faint grain so the page reads as paper, not flat beige. */
-:root:not(.dark) body {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.28 0 0 0 0 0.2 0 0 0 0.05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+@theme {
+  --color-fd-background: #f4efee;
+  --color-fd-foreground: #312f2f;
+  --color-fd-muted: #ece7e6;
+  --color-fd-muted-foreground: #686665;
+  --color-fd-popover: #f4efee;
+  --color-fd-popover-foreground: #312f2f;
+  --color-fd-card: #f0eae9;
+  --color-fd-card-foreground: #312f2f;
+  --color-fd-border: #e0d8d6;
+  --color-fd-primary: #312f2f;
+  --color-fd-primary-foreground: #f4efee;
+  --color-fd-secondary: #ece7e6;
+  --color-fd-secondary-foreground: #312f2f;
+  --color-fd-accent: #e9e3e2;
+  --color-fd-accent-foreground: #312f2f;
+  --color-fd-ring: #8c8786;
 }
 
-:root:not(.dark) ::selection {
-  background: hsl(40, 40%, 84%);
+/* Algebrica has no dark mode; this is the same ink and paper, inverted. */
+.dark {
+  --color-fd-background: #1d1b1b;
+  --color-fd-foreground: #e9e3e2;
+  --color-fd-muted: #272525;
+  --color-fd-muted-foreground: #a39f9e;
+  --color-fd-popover: #232121;
+  --color-fd-popover-foreground: #e9e3e2;
+  --color-fd-card: #232121;
+  --color-fd-card-foreground: #e9e3e2;
+  --color-fd-border: #373434;
+  --color-fd-primary: #f4efee;
+  --color-fd-primary-foreground: #1d1b1b;
+  --color-fd-secondary: #2b2929;
+  --color-fd-secondary-foreground: #e9e3e2;
+  --color-fd-accent: #312f2f;
+  --color-fd-accent-foreground: #f4efee;
+  --color-fd-ring: #8c8786;
+}
+
+::selection {
+  background: var(--color-fd-foreground);
+  color: var(--color-fd-background);
+}
+
+/* Reading text is serif; interface embedded in it goes back to sans.
+   The table of contents uses `prose prose-sm`, so it is left out. */
+.prose:not(.prose-sm) {
+  font-family: var(--font-serif);
+  font-size: 1.125rem;
+  line-height: 1.55;
+}
+
+@layer base {
+  .prose :where(.not-prose, table, button, [role="tablist"], [style*="--callout-color"]) {
+    font-family: var(--font-sans);
+  }
+}
+
+.prose :where(h1, h2, h3, h4):not(:where(.not-prose, .not-prose *)) {
+  font-weight: 400;
+  line-height: 1.3;
+}
+
+.prose :where(h2):not(:where(.not-prose, .not-prose *)) {
+  font-size: 1.75rem;
+}
+
+.prose :where(h3):not(:where(.not-prose, .not-prose *)) {
+  font-size: 1.375rem;
+}
+
+.prose :where(h4):not(:where(.not-prose, .not-prose *)) {
+  font-size: 1.1875rem;
+  font-style: italic;
+}
+
+.prose :where(a):not(:where(.not-prose, .not-prose *, [data-card])) {
+  font-weight: inherit;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+}
+
+.prose :where(table) {
+  font-size: 0.9375rem;
+}
+
+/* Small letterspaced mono labels: sidebar sections, breadcrumb, TOC title. */
+:is(#nd-sidebar, #nd-sidebar-mobile) p.inline-flex,
+#nd-page > .text-sm:has(+ h1),
+#toc-title {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-fd-muted-foreground);
+}
+
+/*
+ * The sidebar is the same sheet of paper, with no rule. On wide screens its
+ * column outgrows its content, which fumadocs pins to the right; centre it.
+ */
+#nd-sidebar {
+  align-items: center;
+  border-inline-end-width: 0;
+  background-color: var(--color-fd-background);
+}
+
+/* Square corners on cards (with their images), prev/next links, sidebar rows. */
+.prose [data-card]:not(:is(h1, h2, h3, h4, h5, h6) > *),
+.prose [data-card] img,
+#nd-page > .\@container > a,
+:is(#nd-sidebar, #nd-sidebar-mobile) :is(a, button)[class*="p-2"] {
+  border-radius: 0;
 }
 
 /* Sidebar icon animations, played while the icon is hovered. */
