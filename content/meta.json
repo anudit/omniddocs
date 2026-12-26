@@ -1,5 +1,6 @@
 {
   "title": "Omnid Docs",
+  "description": "Omnid is an identity you own and can prove things about. These docs cover its zero-knowledge libraries, the protocol behind it, and the SDKs to build on it.",
   "root": true,
   "pages": [
     "---Guide---",
@@ -9,10 +10,9 @@
     "integration",
     "---Build---",
     "react",
-    "expo",
     "nodejs",
     "tutorials",
-    "[LLM Safe Docs](/llms.txt)",
+    "[llms.txt](/llms.txt)",
     "---V1---",
     "v1"
   ]

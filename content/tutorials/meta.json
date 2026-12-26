@@ -3,8 +3,6 @@
   "icon": "Book",
   "pages": [
     "circom",
-    "noir",
-    "halo2",
     "on-chain-verification",
     "web",
     "solidity",

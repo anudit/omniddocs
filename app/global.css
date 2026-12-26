@@ -116,6 +116,16 @@
   border-radius: 0;
 }
 
+/* And on tables, prop tables (with their rows), code blocks and code tabs. */
+.prose table,
+.prose figure.shiki,
+.prose .rounded-2xl.border.bg-fd-card,
+.prose .rounded-2xl.border.bg-fd-card > .rounded-xl,
+.prose .rounded-xl.border:has(> [role="tablist"]),
+.prose .rounded-xl.border > [role="tabpanel"] {
+  border-radius: 0;
+}
+
 /* Sidebar icon animations, played while the icon is hovered. */
 @media (prefers-reduced-motion: no-preference) {
   .animated-icon:hover .icon-wiggle {

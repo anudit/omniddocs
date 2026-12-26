@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { docsLlms, markdownUrl } from "@/lib/llm";
+import { docsLlms, llmsIndex, markdownUrl, pageMarkdown } from "@/lib/llm";
 import { source } from "@/lib/source";
 
 // Rendered at build time, so a failure here fails the build.
@@ -16,8 +16,14 @@ export async function GET(
   // Every page has a Markdown version, including those left out of the index.
   const page = source.getPages().find((page) => markdownUrl(page.url) === path);
   if (page) {
-    return new Response(await docsLlms.page(page), {
+    return new Response(await pageMarkdown(page), {
       headers: { "Content-Type": "text/markdown; charset=utf-8" },
+    });
+  }
+
+  if (path === "/llms.txt") {
+    return new Response(await llmsIndex(), {
+      headers: { "Content-Type": "text/plain; charset=utf-8" },
     });
   }
 

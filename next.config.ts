@@ -19,6 +19,16 @@ const config: NextConfig = {
         destination: "/protocol/transaction-relay",
         permanent: true,
       },
+      {
+        source: "/expo/:path*",
+        destination: "/libraries/zk-expo",
+        permanent: true,
+      },
+      {
+        source: "/tutorials/:page(noir|halo2)",
+        destination: "/tutorials/circom",
+        permanent: true,
+      },
     ];
   },
   async rewrites() {
