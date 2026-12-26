@@ -10,7 +10,7 @@ import Diagram from "./../../components/Diagram";
 is one secret, the **root key**. Everything else is derived from it: three keys,
 each with one job.
 
-| | Key | Purpose |
+| # | Key | Purpose |
 | --- | --- | --- |
 | 1 | [**leanSPHINCS**](#1-leansphincs-sign-in-and-authentication) | Sign-in and authentication: proves that you are you |
 | 2 | [**X-Wing**](#2-x-wing-connections-and-encryption) | Shared secrets, for connections and encryption |
@@ -121,7 +121,7 @@ if (!verifyMessage(publicKey, statement(publicKey, nonce), signature))
 Put the name of your app and the action in the statement, as above. Without them,
 a signature made for one app or action could be used in another.
 
-| | |
+| Property | leanSPHINCS |
 | --- | --- |
 | Public key | 40 bytes |
 | Signature | 6,772 bytes |
@@ -299,7 +299,7 @@ it afterwards. `@omnid/identity` does not make proofs itself.
 
 ## API
 
-| | |
+| Call | What it gives you |
 | --- | --- |
 | `Identity.create()` | A new identity, from 64 random bytes |
 | `Identity.fromRoot(root)`, `Identity.fromJSON(backup)` | An existing one |
