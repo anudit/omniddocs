@@ -3,6 +3,123 @@ title: Get Started
 description: Start here. What Omnid is, how the protocol works, and where it is going.
 ---
 
+**Abstract.** Online, someone else usually decides who you are. A platform owns
+your account, ranks what you have done, chooses whom you see, and can take all of
+it away. Omnid is built so that you hold these decisions yourself, and so that
+others can check what you show them instead of taking a company's word for it.
+You make your own identity. People who meet you confirm you are a person. You
+prove what you have done, keep it to yourself, and reveal only what you choose.
+
+```
+ 1. A key of your own      I exist, without permission
+ 2. The Human Chain        I am a person, say the people who met me
+ 3. Wallfacer              this is true of me, and you can check it
+ 4. Archetype and vault    this is who I am, and I hold it
+ 5. Chorus                 I can show one thing without showing myself
+ 6. Sign in with Omnid     I take all this with me, and I decide what you get
+ 7. HHQ                    I find my people  ──▶  meeting them adds to 2
+```
+
+## 1. A key of your own
+
+An account is a row in someone else's database. An [Omnid identity](/libraries/hhq-identity) is a secret made on
+your own device, and everything else you do grows from it. No one issues it and
+no one can switch it off.
+
+But anyone can make a key, and one program can make a million. A key says _I am
+the same holder as before_. It does not say there is a person here.
+
+## 2. The Human Chain
+
+A computer struggles to tell whether a person is behind a key. Someone standing
+in front of you does not. So when two people meet, their devices record the
+meeting and both sign it.
+
+Linked together, these meetings form the **Human Chain**. It starts with a few
+people who know each other and grows as they vouch for those they meet. No
+company inspects your passport or scans your face. Your humanity is confirmed by
+other humans, and any one of them is only one link.
+
+This makes fake people costly, not impossible: friends can collude. The chain is
+as honest as the people in it.
+
+It also says nothing about what you know or can do.
+
+## 3. Wallfacer
+
+The evidence of what you can do already exists, in your code, your papers, your courses, your
+years of work. It sits on other companies' servers, where a screenshot proves
+nothing and sharing your password gives away everything.
+
+[Wallfacer](/libraries/wallfacer) lets you prove a single fact from such a
+source, for example that a count is above 10,000, and keep the rest. You do not
+need the source to cooperate. The proof has to come from something only you can
+reach, such as your signed-in account, so that the fact is yours and not someone
+else's.
+
+## 4. Archetype and vault
+
+Your facts are distilled into **tags, interests and skills**: your archetype. It
+lives in your **vault**, sealed to your key. Platforms build a profile of you
+that you cannot see. This one is yours to read, and nothing leaves it unless you
+say so.
+
+Each entry says whether it was proven, guessed by a model, or simply declared by
+you, so no one mistakes one for another. A list of interests is easy to write. A
+history of work behind it is much harder to invent.
+
+Still, whatever you show from the vault is shown next to your name.
+
+## 5. Chorus
+
+Sometimes you need to be believed without being known. [Chorus](/libraries/chorus)
+lets you prove something about yourself once, join the group of everyone for whom
+it is true, and afterwards show only that you belong: _a human_, _a compiler
+engineer_, _someone with over 10,000 citations_. Not which one.
+
+You can speak with the weight of what you have done and keep your name to
+yourself. The bigger the group, the better you are hidden. Chorus hides who
+you are once you are in. Who gets in is for each group to decide.
+
+## 6. Sign in with Omnid
+
+An identity that works in one place is just another account. **Sign in with
+Omnid** lets any app ask about you, and lets you answer with as little as you
+like: an entry from your vault, a proof, or an anonymous membership. The app can
+check the answer for itself. Leave, and your identity leaves with you. If you
+want two apps not to connect you, answer with membership proofs.
+
+## 7. HHQ
+
+**HHQ** is where you find people, projects and open problems at your wavelength.
+It matches on what you choose to share, and because that can be checked, you do
+not have to be the best self-promoter to be found.
+
+Then you meet. The meeting adds a link to the Human Chain, and what you build
+together becomes new evidence about you both.
+
+## What this adds up to
+
+Together, the parts let you:
+
+- **Exist** without anyone's permission.
+- **Be recognised as human** without handing your body or papers to a company.
+- **Be believed** without surrendering your data.
+- **Know yourself** as others can verify you.
+- **Speak anonymously** and still carry weight.
+- **Move** between apps and keep who you are.
+- **Choose** your people.
+
+Every meeting makes the chain stronger, and every piece of work gives the next
+match more to go on.
+
+## What trustless means here
+
+No platform has to be trusted to hold your identity, and a claim is checked
+rather than believed. You still trust that your
+device keeps your key, that people vouch honestly, that the notary behind Wallfacer signs only what it saw, and that whatever reads your data to
+build your archetype does not keep it.
+
 ## Choose your Adventure
 
 <Cards>
@@ -16,11 +133,11 @@ description: Start here. What Omnid is, how the protocol works, and where it is 
   />
   <FeatureCard
     title="The How ?"
-    description="Inside the protocol: identity and cross-chain messaging."
+    description="Inside the protocol: how each part fits the next."
     image="/spiral.webp"
     top="#4885ab"
     bottom="#1a4678"
-    href="/protocol"
+    href="#1-a-key-of-your-own"
   />
   <FeatureCard
     title="The Where ?"

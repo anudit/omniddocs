@@ -31,9 +31,10 @@ const config: NextConfig = {
       },
       {
         source: "/protocol/vault",
-        destination: "/protocol",
+        destination: "/",
         permanent: true,
       },
+      { source: "/protocol", destination: "/", permanent: false },
       {
         source: "/protocol/:page(authentication|encryption|connections)",
         destination: "/libraries/hhq-identity",

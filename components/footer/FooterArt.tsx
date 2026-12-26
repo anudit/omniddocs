@@ -71,37 +71,60 @@ function plaintextRow(row: number, cols: number) {
 /**
  * Letters rasterised once and then stamped. Browsers cache text per angle, so
  * calling fillText on hundreds of turning letters redraws every one of them.
+ * One sheet lives as long as the footer: each is 16MB, and browsers are slow to
+ * free discarded canvases.
  */
-function createAtlas(ratio: number, color: string) {
+function createAtlas() {
   const sheet = document.createElement("canvas");
   sheet.width = sheet.height = 2048;
   const ctx = sheet.getContext("2d")!;
-  ctx.fillStyle = color;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
   const cells = new Map<string, { x: number; y: number; side: number }>();
-  let x = 0, y = 0, shelf = 0;
+  let x = 0, y = 0, shelf = 0, style = "", ratio = 1, color = "";
 
-  return (target: CanvasRenderingContext2D, char: string, font: string, size: number) => {
-    const key = font + char;
-    let cell = cells.get(key);
-    if (!cell) {
-      const side = Math.ceil(size * ratio * 1.3) + 2;
-      if (x + side > sheet.width) {
-        x = 0;
-        y += shelf;
-        shelf = 0;
+  const clear = () => {
+    cells.clear();
+    x = y = shelf = 0;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, sheet.width, sheet.height);
+  };
+
+  return {
+    /** Empties the sheet only when the letters on it would look different. */
+    use(nextRatio: number, nextColor: string, scale: number) {
+      const next = `${nextRatio} ${nextColor} ${scale}`;
+      if (next === style) return;
+      style = next;
+      ratio = nextRatio;
+      color = nextColor;
+      clear();
+    },
+    stamp(target: CanvasRenderingContext2D, char: string, font: string, size: number) {
+      const key = font + char;
+      let cell = cells.get(key);
+      if (!cell) {
+        const side = Math.ceil(size * ratio * 1.3) + 2;
+        if (x + side > sheet.width) {
+          x = 0;
+          y += shelf;
+          shelf = 0;
+        }
+        if (y + side > sheet.height) clear();
+        cell = { x, y, side };
+        cells.set(key, cell);
+        ctx.font = font;
+        ctx.fillStyle = color;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.setTransform(ratio, 0, 0, ratio, x + side / 2, y + side / 2);
+        ctx.fillText(char, 0, 0);
+        x += side;
+        shelf = Math.max(shelf, side);
       }
-      cell = { x, y, side };
-      cells.set(key, cell);
-      ctx.font = font;
-      ctx.setTransform(ratio, 0, 0, ratio, x + side / 2, y + side / 2);
-      ctx.fillText(char, 0, 0);
-      x += side;
-      shelf = Math.max(shelf, side);
-    }
-    const out = cell.side / ratio;
-    target.drawImage(sheet, cell.x, cell.y, cell.side, cell.side, -out / 2, -out / 2, out, out);
+      const out = cell.side / ratio;
+      target.drawImage(sheet, cell.x, cell.y, cell.side, cell.side, -out / 2, -out / 2, out, out);
+    },
+    /** For when a web font arrives after letters were drawn without it. */
+    clear,
   };
 }
 
@@ -116,11 +139,13 @@ export function FooterArt() {
     const logo = OMNID_PATHS.map((d) => new Path2D(d));
     const pointer = { x: -9999, y: -9999 };
     let w = 0, h = 0, cellH = CELL_H, page = "", ink = "", rows: Glyph[][] = [];
-    let stamp = createAtlas(1, "#000");
-    let raf = 0, last = 0, visible = false;
+    const atlas = createAtlas();
+    let raf = 0, last = 0, settle = 0, visible = false;
+
+    const ringScale = () => Math.min(1.15, Math.max(0.62, w / 1300));
 
     const drawRings = (t: number) => {
-      const unit = Math.min(1.15, Math.max(0.62, w / 1300));
+      const unit = ringScale();
       const core = 62 * unit;
       const cx = w / 2, cy = core * 2;
       const reach = Math.hypot(w / 2, h - cy);
@@ -163,7 +188,7 @@ export function FooterArt() {
           const cos = Math.sin(a), sin = -Math.cos(a);
           ctx.save();
           ctx.transform(cos, sin, -sin, cos, x, y);
-          stamp(ctx, text[n % text.length], font, size);
+          atlas.stamp(ctx, text[n % text.length], font, size);
           ctx.restore();
         }
 
@@ -281,17 +306,18 @@ export function FooterArt() {
       draw(now);
     };
 
-    // Animate only while on screen, with letters redrawn for the current theme and size, and hold a single frame for reduced motion.
+    // Animate only while on screen, and hold a single frame for reduced motion.
     const sync = () => {
       cancelAnimationFrame(raf);
       if (!visible || !w) return;
-      stamp = createAtlas(density(), ink);
+      atlas.use(density(), ink, ringScale());
       if (still.matches) draw(0);
       else raf = requestAnimationFrame(loop);
     };
 
     const resize = () => {
       const ratio = density();
+      if (w === canvas.clientWidth && h === canvas.clientHeight && canvas.width === Math.round(w * ratio)) return;
       w = canvas.clientWidth;
       h = canvas.clientHeight;
       canvas.width = Math.round(w * ratio);
@@ -320,7 +346,12 @@ export function FooterArt() {
 
     const theme = new MutationObserver(readTheme);
     theme.observe(document.documentElement, { attributeFilter: ["class"] });
-    const size = new ResizeObserver(resize);
+    // Size at once the first time, then only after a window drag settles.
+    const size = new ResizeObserver(() => {
+      window.clearTimeout(settle);
+      if (w) settle = window.setTimeout(resize, 150);
+      else resize();
+    });
     size.observe(canvas);
     const view = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
@@ -329,11 +360,15 @@ export function FooterArt() {
     view.observe(canvas);
     window.addEventListener("pointermove", onMove, { passive: true });
     still.addEventListener("change", sync);
-    Promise.all([500, 600].map((weight) => document.fonts.load(`${weight} 10px ${mono}`, "AĀ"))).then(sync, () => {});
+    Promise.all([500, 600].map((weight) => document.fonts.load(`${weight} 10px ${mono}`, "AĀ"))).then(() => {
+      atlas.clear();
+      sync();
+    }, () => {});
     readTheme();
 
     return () => {
       cancelAnimationFrame(raf);
+      window.clearTimeout(settle);
       theme.disconnect();
       size.disconnect();
       view.disconnect();
