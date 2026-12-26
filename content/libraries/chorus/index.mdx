@@ -52,25 +52,110 @@ one out. In a group of two, a listener already has an even chance of guessing.
 
 ## How it works
 
-### Identity
+A group wants to hear from its members without knowing who is speaking.
 
-A member's identity is one secret field element `s`. Everything else comes
-from Poseidon2. Each hash puts a domain tag in its last lane, so outputs from
-different roles can never be confused:
+### Proving you belong
+
+- A member can sign a vote with their key, and anyone can check it. But the
+  signature says exactly who voted. An unsigned vote hides the voter, but then
+  anyone at all can send one.
+- So each member picks a secret number `s` and registers only its hash, the
+  **commitment** `C = P2(s, 0, 0, 1)[0]`, where `P2` is the Poseidon2 hash. To
+  vote, they prove in zero knowledge that they know the secret behind one of the
+  registered commitments, without saying which.
+
+### Keeping the proof small
+
+- With a long list, the verifier has to hold every commitment to check such a
+  proof. So the commitments are arranged in a Merkle tree (a LeanIMT):
 
 ```
-commitment  C = P2(s, 0, 0, 1)[0]            registered in the group
-nullifier   N = P2(s, scope, 0, 2)[0]         one per member per scope
-tree node     = P2(left, right, 0, 256 + h)[0] at height h
+tree node = P2(left, right, 0, 256 + h)[0]    at height h
 ```
 
-Height tags stop "subtree smuggling", where a member registers a subtree root
-as their own leaf. A forgery would need a Poseidon2 collision across tags.
+- The whole group is now one number, the **root**. A member proves that they know
+  `s`, and a path that leads from its commitment to the root.
+- The height `h` in the hash matters. Without it, someone could register the root
+  of a small tree of their own as a single leaf and slip extra members in
+  underneath. The last number in every hash is a tag like this, so a value made
+  for one purpose cannot pass for another.
 
-**One wallet, many groups.** A wallet holds one master secret and joins each
-group with its own identity, `s = H(5, master, groupDomain)`. Your leaves
-therefore cannot be linked across groups, registries or chains, unless you
-[choose to link two of them](/libraries/chorus/features#common-control-same-secret-two-identities).
+### One vote each
+
+- Now nobody knows who voted, so nobody can tell if one member voted ten times.
+- Each proof therefore also publishes a **nullifier**:
+
+```
+N = P2(s, scope, 0, 2)[0]
+```
+
+- The `scope` names the thing being voted on. The proof shows that `N` comes from
+  the same `s`. A second vote in the same scope produces the same `N` and is
+  refused. In a different scope, `N` looks unrelated, so a member's votes cannot
+  be strung together.
+
+### Stopping others from using your proof
+
+- A proof is public once it is sent. Someone could copy it and attach a different
+  message, so the message is bound into the proof: change one and the other fails.
+- They could also submit your proof unchanged, before your transaction lands, and
+  use up your nullifier. So an app that credits a proof to someone checks it with
+  `verifyProof`, which spends nothing, keeps its own list of nullifiers, and puts
+  its own address in the scope.
+
+### One wallet, many groups
+
+- If the same `s` is used in every group, the same commitment appears in each
+  list, and anyone can see that it is the same person.
+- So a wallet keeps one master secret and derives a different identity for each
+  group, `s = H(5, master, groupDomain)`.
+
+### Making it cheap to verify
+
+- The statement is now complete, but someone has to check it, often a contract.
+  We also want it to hold up against quantum computers, which rules out the small
+  elliptic-curve proofs and leaves hash-based ones. General-purpose hash-based
+  SNARKs produce 160–380 KB proofs that cost 30–45M gas to verify, which is over
+  Ethereum's per-transaction cap.
+- Chorus only ever needs to prove this kind of statement, so it uses a proof
+  built for it:
+  - The computation is written as a table of 16, 32 or 64 Poseidon2 permutations.
+  - One sum-check shows that every row is valid, and is masked so that it leaks
+    nothing.
+  - The verifier computes everything public by itself.
+  - The one large part is a single opening of zkFetch's **v16 polynomial
+    commitment**, which [Wallfacer](/libraries/wallfacer) also uses on chain.
+- The result is 38–61 KB and 1.5M–2.4M gas, with no curve and no trusted setup.
+
+### Fetching your path privately
+
+- To make a proof you need your Merkle path. But asking a server for "the path of
+  leaf `i`" tells it who is about to vote.
+- Small groups can download every leaf and build the path themselves. Large ones
+  use [private information retrieval](#private-merkle-paths): the server answers
+  the query without learning which leaf it asked for. It still sees your IP
+  address and timing, so use an anonymous transport and wait a random delay before
+  sending the proof.
+
+### Removing a member
+
+- A proof shows membership under some root, and a removed member still has a path
+  to an old one. So removing or replacing a member revokes every earlier root.
+  Honest members with a proof in flight make it again.
+
+### The whole system
+
+1. A member registers a commitment to a secret.
+2. The group publishes one root.
+3. To signal, the member fetches their path privately and proves that they are
+   under the root, with a nullifier for this scope and their message bound in.
+4. The verifier checks the root, the proof and that the nullifier is new.
+
+The verifier learns that a member sent this message, and has not sent another in
+this scope. What hides the member is the crowd: the group should be large, since
+in a group of two a guess is right half the time.
+
+## Keys
 
 **Where the master secret comes from.** Use 32 random bytes, kept in secure
 storage and backed up like a recovery phrase. Deriving it from a deterministic
@@ -95,31 +180,7 @@ proof's message. Never reuse the key across groups or publish it next to your
 address. If the root leaks, all three keys leak with it, so keep it in secure
 storage.
 
-### The proof
-
-Given the public inputs
-`root, nullifier, scope, message`, the prover knows a secret `s` and a Merkle
-path such that:
-
-1. `C` is the commitment of `s`;
-2. the path from `C` leads to `root` in the group's LeanIMT;
-3. `nullifier` is derived from `s` and `scope`;
-4. `message` is bound to the proof by Fiat–Shamir.
-
-General-purpose hash-based SNARKs produce 160–380 KB proofs that cost 30–45M
-gas to verify, which is over Ethereum's per-transaction cap. Chorus proves this
-one fixed statement directly instead:
-
-- The whole computation is a table of 16, 32 or 64 Poseidon2 permutations.
-- One **zero-check sum-check**, masked with Libra for zero knowledge, shows
-  that every row of the table is valid.
-- The verifier evaluates every public polynomial in closed form.
-- The only large part is one opening of zkFetch's **v16 polynomial commitment**:
-  Reed–Solomon codes over the BN254 scalar field with Keccak Merkle trees. It
-  needs no pairing and no trusted setup. [Wallfacer](/libraries/wallfacer)
-  uses the same commitment for its on-chain path.
-
-### Costs
+## Costs
 
 | Table | Max members | Proof | Prove (12 cores) | Prove (1 core) | L1 gas |
 | --- | ---: | ---: | ---: | ---: | ---: |

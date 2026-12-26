@@ -24,7 +24,7 @@ We already have some sample files ready for you that you'll need to get your cir
 - [circuit_zkey.zkey](/)
 - [circuit_graph.graph](/)
 
-<Callout type="info" emoji="ℹ️">
+<Callout type="info">
   Expo throws some errors if the files have the same name regardless of extensions so make sure they have different names.
 </Callout>
 
@@ -140,7 +140,7 @@ Voila 🥳 You just made a proof.
 
 #### Make the Proof (Advanced)
 
-<Callout type="info" emoji="ℹ️">
+<Callout type="info">
   This method is experimental but gives a 2.5 - 3X Speedup. It does so by precompting the static execution graph required for the witness generation and getting rid of the wasm runtime requirement.
   Not all Circom operations are supported but should work for most circuits, you can read more about this method at [@iden3/circom-witness](https://github.com/iden3/circom-witnesscalc)
 </Callout>
@@ -209,27 +209,54 @@ Voila 🥳 You just made a super-fast proof.
 
 ### `ZkExpo.groth16Prove`
 
-```ts
-async function groth16Prove(
-  wasm_path: string,  // Local path to the wasm file.
-  zkey_path: string,  // Local path to the zkey file.
-  inputs: string,     // These are your JSON.stringified dictionary of inputs.
-): Promise<{ proof: any; publicSignals: any }>
-```
+<TypeTable
+  type={{
+    "wasm_path": { type: "string", required: true, description: "Local path to the wasm file." },
+    "zkey_path": { type: "string", required: true, description: "Local path to the zkey file." },
+    "inputs": { type: "string", required: true, description: "These are your JSON.stringified dictionary of inputs." },
+  }}
+/>
+
+Returns `Promise<{ proof: any; publicSignals: any }>`.
 
 ### `ZkExpo.groth16ProveV2`
 
-```ts
-async function groth16Prove(
-  graph_path: string, // Local path to the graph file.
-  zkey_path: string,  // Local path to the zkey file.
-  inputs: string,     // These are your JSON.stringified dictionary of inputs.
-): Promise<{ proof: any; publicSignals: any }>
-```
+<TypeTable
+  type={{
+    "graph_path": { type: "string", required: true, description: "Local path to the graph file." },
+    "zkey_path": { type: "string", required: true, description: "Local path to the zkey file." },
+    "inputs": { type: "string", required: true, description: "These are your JSON.stringified dictionary of inputs." },
+  }}
+/>
+
+Returns `Promise<{ proof: any; publicSignals: any }>`.
 
 ## Some Gotchas
-1. Make sure to update your dependencies, also use `npx expo install --fix`.
-1. Use Development Client Builds, this won't work on Expo Go as it requires native code.
-2. If your app crashes while testing `groth16Prove` on a real iOS device, run the app using `bun expo prebuild` and XCode. iOS has some wierd quirks while running Wasm runtimes, this should be fine in the production versions of your app. You can also use `groth16ProveV2` which doesn't need the wasm runtime and is faster.
-3. iOS has memory restrictions of around 2-3GB imposed on each app. If your circuits are really large you might run into issues, consider splitting the circuits or using `groth16ProveV2` to optimize your circuits.
-4. If your iOS app runs into any linking issues on developement when using `eas build`, do an `bun expo prebuild` and open the `ios` folder in XCode. XCode GUI uses certain Apple internals that perform better than eas builds that use `xcodebuild` under the hood.
+
+<Accordions multiple hiddenUntilFound>
+<Accordion title="Keep dependencies up to date" id="keep-dependencies-up-to-date">
+
+Make sure to update your dependencies, also use `npx expo install --fix`.
+
+</Accordion>
+<Accordion title="Expo Go is not supported" id="expo-go-is-not-supported">
+
+Use Development Client Builds, this won't work on Expo Go as it requires native code.
+
+</Accordion>
+<Accordion title="Crashes on a real iOS device" id="crashes-on-a-real-ios-device">
+
+If your app crashes while testing `groth16Prove` on a real iOS device, run the app using `bun expo prebuild` and XCode. iOS has some wierd quirks while running Wasm runtimes, this should be fine in the production versions of your app. You can also use `groth16ProveV2` which doesn't need the wasm runtime and is faster.
+
+</Accordion>
+<Accordion title="iOS memory limits" id="ios-memory-limits">
+
+iOS has memory restrictions of around 2-3GB imposed on each app. If your circuits are really large you might run into issues, consider splitting the circuits or using `groth16ProveV2` to optimize your circuits.
+
+</Accordion>
+<Accordion title="iOS linking issues with EAS Build" id="ios-linking-issues-with-eas-build">
+
+If your iOS app runs into any linking issues on developement when using `eas build`, do an `bun expo prebuild` and open the `ios` folder in XCode. XCode GUI uses certain Apple internals that perform better than eas builds that use `xcodebuild` under the hood.
+
+</Accordion>
+</Accordions>

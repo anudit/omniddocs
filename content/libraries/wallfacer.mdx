@@ -36,42 +36,97 @@ this protocol line up the same way:
 
 ## How it works
 
-<Steps>
-<Step>
+You want to show someone what a server told you, for example that your streak is
+at least 365 days, without handing over your account.
 
-### Stage 1: at request time
+### A response proves nothing
 
-The prover runs TLS 1.3 to the server _through_ Sophon. Sophon opens the TCP
-connection itself, relays the encrypted traffic and records it. When the
-response is complete, Sophon closes the server connection and **freezes** its
-capture. No later bytes are accepted.
+- HTTPS convinces _you_ that a response came from the server. It cannot convince
+  anyone else: you hold the same session keys the server used, so you could have
+  written the response yourself. A screenshot or a saved JSON file is only your
+  word.
+- So someone else has to see the response arrive. That is the notary,
+  [Sophon](#sophon-the-notary). It opens the connection to the server itself, and
+  your TLS session runs _through_ it.
 
-</Step>
-<Step>
+### The notary must not read your data
 
-### Stage 1: the proof
+- A notary that reads the traffic would also read your auth token and your private
+  data. So the TLS session stays between you and the server. Sophon relays and
+  records the encrypted bytes, and you keep the keys.
 
-The prover sends its claim about the session, plus one `zkf-sumcheck` (v11)
-proof. The proof shows that the TLS key schedule and the record tags match the
-captured ciphertext. Sophon checks the handshake against its own capture,
-verifies the proof, and signs an attestation with **ML-DSA-44**, a
-post-quantum signature.
+### But then it has recorded only noise
 
-</Step>
-<Step>
+- Sophon cannot sign for something it cannot read. You could tell it what the
+  bytes say, but it has no reason to believe you.
+- So you send your claim with a zero-knowledge proof that it matches the recorded
+  ciphertext: that the keys follow from the TLS key schedule, and that they fit
+  the tag on every record. Sophon learns that the claim is true and nothing more.
 
-### Stage 2: any time later
+### You already hold the keys
 
-`presentV2` builds a presentation that proves claims about the attested
-response, entirely offline. `verifyV2` checks it without contacting the
-notary or the server.
+- With the keys, you could encrypt a response of your own and pass it off as the
+  server's. So order matters. When the response is complete, Sophon closes the
+  server connection and **freezes** its capture. No later bytes are accepted, and
+  the proof has to match what was frozen.
 
-</Step>
-</Steps>
+### It might be the wrong server
 
-Supported suites are AES-128-GCM (the default), AES-256-GCM and
-ChaCha20-Poly1305. Key exchange is hybrid `X25519MLKEM768` or `X25519`. Only
-port 443 is supported.
+- A recording is only worth something if the other end really was
+  `api.example.com`. Sophon does not take your word for this either. It dials the
+  host itself and, from its own capture, checks the certificate chain and the TLS
+  handshake, then verifies your proof against the values it computed.
+- It then signs an **attestation**. This is Stage 1, and it happens at request
+  time.
+
+### Showing only what you mean to
+
+- The attestation covers the whole response, and you do not want to publish the
+  whole response.
+- So Stage 2 builds a **presentation** from it: reveal a single field, or prove
+  `streak >= 365` and keep the number hidden. You can do this at any later time,
+  offline, and anyone can check it without contacting you, the notary or the
+  server.
+
+### A true claim can still mislead
+
+- A claim about a response does not say which request produced it. An error page,
+  or a different endpoint, might happen to satisfy it. And a genuine presentation
+  could be replayed by someone else later.
+- So the verifier states what it expects: the request, the status, and what a
+  successful response looks like. It also supplies a fresh **nonce** that the
+  presentation must carry.
+
+### Trusting the notary
+
+- The verifier now relies on Sophon's signature, so it pins Sophon's public keys.
+  Each attestation also goes into a transparency log.
+- One thing is still taken on trust: that Sophon was really talking to the
+  server. If you controlled the network between them, you could let the real
+  handshake through and then slip in a response you wrote yourself, because you
+  hold the keys.
+- For high-value claims, use three independent notaries and accept a claim only
+  when at least two of them attest it. Faking it then means fooling two, on
+  separate networks. This costs three requests, so use it only for requests that
+  are safe to repeat.
+
+### Checking it on chain
+
+- A contract can check the whole claim itself. With the **v17** backend it
+  verifies Sophon's ML-DSA-44 signature and a zero-knowledge proof about the
+  recorded response in one transaction, for about 13M gas on an L2.
+- No one else has to be trusted to check the proof on its behalf. v17 covers
+  AES-128-GCM, and is experimental and not yet audited.
+
+### The whole system
+
+1. You make a request through Sophon, which records only ciphertext.
+2. Sophon freezes the capture.
+3. You prove that your claim matches it, and Sophon signs.
+4. Later, you disclose only what you choose.
+5. A verifier checks the signature, the proof, the request and the nonce.
+
+Sophon never sees your secrets, and you cannot change what the server said.
 
 ## Sophon, the notary
 
@@ -114,13 +169,18 @@ hash-based, so none relies on elliptic curves or pairings for soundness.
 | Backend | Used for | How it works |
 | --- | --- | --- |
 | `zkf-sumcheck` **v11** | Stage 1 proofs to Sophon; Stage 2 presentations that hide records (AES only) | A sum-check argument over a binary-field circuit IR (AES, ChaCha20, SHA-2, GHASH and JSON gadgets), opened with a Ligerito polynomial commitment. Rows are blinded and every prover message is masked, so Sophon learns nothing beyond the public claim. |
-| `zkf-voleith` | Stage 2 presentations | VOLE-in-the-Head: the prover commits to its witness with vector oblivious linear evaluation, then opens it non-interactively through Fiat–Shamir. This keeps presentations small, at 60–310 KB. |
 | `zkf-sumcheck` **v16_fr** | On-chain use | The same sum-check approach over the BN254 scalar field, with Reed–Solomon codes and Keccak Merkle trees, so Solidity can verify it. There is no pairing and no trusted setup. Chorus uses the same commitment scheme. |
+| **v17** | On-chain use, the whole claim | A zero-knowledge AIR over the KoalaBear field, with a hash-based commitment (BEEP) and Keccak Fiat–Shamir. The contract checks the response ciphertext against a pattern, with no attester. About 13M gas. Experimental. |
 
-**On-chain.** `zkf-attester` verifies a presentation, commits to the values it
+**On-chain, without v17.** `zkf-attester` verifies a presentation, commits to the values it
 proved as a v16 table, and signs the root with ML-DSA-44. A dApp then checks
 v16 openings against that root through the `ZkfAttestedRoot` contract. This
-path needs record hiding, so it works with AES only.
+path needs record hiding, so it works with AES only. It adds one more key to
+trust: the chain believes whatever the attester signs.
+
+Supported suites are AES-128-GCM (the default), AES-256-GCM and
+ChaCha20-Poly1305. Key exchange is hybrid `X25519MLKEM768` or `X25519`. Only
+port 443 is supported.
 
 ## Security distribution
 
@@ -142,9 +202,8 @@ assume a prover that makes up to `2^64` hash queries.
 
 | Backend | Reported figure | Total error after `2^64` queries | Notes |
 | --- | --- | --- | --- |
-| v11 (`zkf-sumcheck`) | 192.1 bits (union, query budget already subtracted) | **≈ 192 bits** | Classical round-by-round soundness. The strongest of the three. |
+| v11 (`zkf-sumcheck`) | 192.1 bits (union, query budget already subtracted) | **≈ 192 bits** | Classical round-by-round soundness. The stronger of the two. |
 | v16_fr (on-chain) | ≥ 128 bits per term | **≈ 125.9 bits** for the union | The 256-bit Keccak collision term alone is `2^-128`, so the union cannot reach 128. Conditional on ePrint 2026/391, Thm 8.1. |
-| `zkf-voleith` | 132.4 bits per query | **≈ 68.4 bits** for the lifetime at `2^64` | A per-query figure, not a total. To insist on a stronger backend, set `acceptedCaptureProfiles` in the verifier options. |
 
 **Post-quantum scope.** Signatures are ML-DSA, and `X25519MLKEM768` protects
 the session. Setting `requirePq` enforces both. That is not post-quantum
@@ -154,18 +213,9 @@ backend makes a quantum random-oracle (QROM) claim. Setting
 
 ## SDK usage
 
-<Tabs items={['bun', 'npm']} groupId="selected-pkg-manager" persist>
-  <Tab value="bun">
-    ```bash
-    bun add @omnid/zkfetch
-    ```
-  </Tab>
-  <Tab value="npm">
-    ```bash
-    npm install @omnid/zkfetch
-    ```
-  </Tab>
-</Tabs>
+```npm
+npm i @omnid/zkfetch
+```
 
 ### Fetch, present and verify
 

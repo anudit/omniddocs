@@ -15,7 +15,7 @@ export const baseOptions: BaseLayoutProps = {
   nav: {
     title: (
       <div className="flex items-center gap-1">
-        <Image alt="Sailos" src="/favicon.svg" width={24} height={24} />
+        <Image alt="Sailos" src="/favicon.svg" width={24} height={24} loading="eager" />
         <span className="hidden text-base font-bold md:block">Omnid Docs</span>
       </div>
     ),

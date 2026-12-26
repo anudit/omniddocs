@@ -64,7 +64,8 @@ export default function Layout({ children }: { children: ReactNode }) {
       </>
 
       <body className="flex flex-col min-h-screen">
-        <RootProvider>
+        {/* Press T to toggle light and dark. */}
+        <RootProvider theme={{ hotKey: "t" }}>
           <DocsLayout
             tree={source.pageTree}
             {...baseOptions}

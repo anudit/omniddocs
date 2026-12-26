@@ -1,18 +1,18 @@
 {
-  "title": "index",
+  "title": "Omnid Docs",
   "root": true,
   "pages": [
     "---Guide---",
     "index",
+    "libraries",
     "protocol",
     "integration",
-    "libraries",
     "---Build---",
     "react",
     "expo",
     "nodejs",
     "tutorials",
-    "[LLM Safe Docs](/api/llm)",
+    "[LLM Safe Docs](/llms.txt)",
     "---V1---",
     "v1"
   ]

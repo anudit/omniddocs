@@ -140,17 +140,46 @@ Voila 🥳 You just made a Halo2 proof.
 
 ### `ZkExpo.halo2Prove`
 
-```ts
-async function halo2Prove(
-  wasmPath: string,         // Local path to the wasm file.
-  publicInputs: number[],   // An array of numerical inputs to the circuit.
-): Promise<string>          // Returns the proof in hexadecimal.
-```
+<TypeTable
+  type={{
+    "wasmPath": { type: "string", required: true, description: "Local path to the wasm file." },
+    "publicInputs": { type: "number[]", required: true, description: "An array of numerical inputs to the circuit." },
+  }}
+/>
+
+Returns `Promise<string>`, the proof in hexadecimal.
 
 ## Some Gotchas
-1. Make sure to update your dependencies, also use `npx expo install --fix`.
-1. Running Halo2 circuits in a WASM runtime using `zk-expo` requires some simple C glue, read about this in the Halo2 tutorial here.
-2. We are following the [PSE's fork](https://github.com/privacy-scaling-explorations/halo2) of Halo2 v3 which has excellent support for on-chain proof verification.
-3. Use Development Client Builds, this won't work on Expo Go as it requires native code.
-4. iOS has memory restrictions of around 2-3GB imposed on each app. If your circuits are really large you might run into issues, consider splitting the circuits.
-5. If your iOS app runs into any linking issues on developement when using `eas build`, do an `bun expo prebuild` and open the `ios` folder in XCode. XCode GUI uses certain Apple internals that perform better than eas builds that use `xcodebuild` under the hood.
+
+<Accordions multiple hiddenUntilFound>
+<Accordion title="Keep dependencies up to date" id="keep-dependencies-up-to-date">
+
+Make sure to update your dependencies, also use `npx expo install --fix`.
+
+</Accordion>
+<Accordion title="Running Halo2 in a WASM runtime" id="running-halo2-in-a-wasm-runtime">
+
+Running Halo2 circuits in a WASM runtime using `zk-expo` requires some simple C glue, read about this in the Halo2 tutorial here.
+
+</Accordion>
+<Accordion title="Which Halo2 fork we follow" id="which-halo2-fork-we-follow">
+
+We are following the [PSE's fork](https://github.com/privacy-scaling-explorations/halo2) of Halo2 v3 which has excellent support for on-chain proof verification.
+
+</Accordion>
+<Accordion title="Expo Go is not supported" id="expo-go-is-not-supported">
+
+Use Development Client Builds, this won't work on Expo Go as it requires native code.
+
+</Accordion>
+<Accordion title="iOS memory limits" id="ios-memory-limits">
+
+iOS has memory restrictions of around 2-3GB imposed on each app. If your circuits are really large you might run into issues, consider splitting the circuits.
+
+</Accordion>
+<Accordion title="iOS linking issues with EAS Build" id="ios-linking-issues-with-eas-build">
+
+If your iOS app runs into any linking issues on developement when using `eas build`, do an `bun expo prebuild` and open the `ios` folder in XCode. XCode GUI uses certain Apple internals that perform better than eas builds that use `xcodebuild` under the hood.
+
+</Accordion>
+</Accordions>

@@ -6,6 +6,8 @@ import {
   DocsDescription,
   DocsTitle,
   EditOnGitHub,
+  MarkdownCopyButton,
+  ViewOptionsPopover,
 } from "fumadocs-ui/layouts/docs/page";
 import { notFound } from "next/navigation";
 import defaultMdxComponents from "fumadocs-ui/mdx";
@@ -13,7 +15,11 @@ import { Tabs, Tab } from "fumadocs-ui/components/tabs";
 import { Steps, Step } from "fumadocs-ui/components/steps";
 import { Card, Cards } from "fumadocs-ui/components/card";
 import { Callout } from "fumadocs-ui/components/callout";
-import { ImageZoom } from "fumadocs-ui/components/image-zoom";
+import { ImageZoom, Lightbox } from "fumadocs-ui/components/image-zoom";
+import { Accordion, Accordions } from "fumadocs-ui/components/accordion";
+import { TypeTable } from "fumadocs-ui/components/type-table";
+import { ThemedImage } from "@/components/ThemedImage";
+import { markdownUrl } from "@/lib/llm";
 import { File, Folder, Files } from "fumadocs-ui/components/files";
 import { GlossaryComp } from "@/components/Glossary";
 
@@ -31,6 +37,10 @@ const mdxComponents = {
   Folder: Folder,
   Files: Files,
   GlossaryComp: GlossaryComp,
+  Accordion,
+  Accordions,
+  TypeTable,
+  ThemedImage,
   Button: ({ ref: _ref, ...props }: any) => (
     <button {...props}>{props.children}</button>
   ),
@@ -44,23 +54,45 @@ export default async function Page(props: {
   if (!page) notFound();
 
   const { body: MDX, toc } = await page.data.load();
+  const githubUrl = `https://github.com/anudit/omniddocs/blob/main/content/${page.path}`;
+  const mdUrl = markdownUrl(page.url);
 
   return (
     <DocsPage
       toc={toc}
       full={page.data.full}
-      tableOfContent={{
-        style: "clerk",
-      }}
+      // Highlights every section in view as one block.
+      tableOfContent={{ style: "block" }}
+      tableOfContentPopover={{ style: "block" }}
     >
       <DocsTitle className="font-serif text-4xl leading-tight font-normal">{page.data.title}</DocsTitle>
       <DocsDescription className="text-base">{page.data.description}</DocsDescription>
+      <div className="flex flex-row flex-wrap items-center gap-2 pb-6">
+        <MarkdownCopyButton markdownUrl={mdUrl} className="rounded-none bg-transparent" />
+        <ViewOptionsPopover
+          markdownUrl={mdUrl}
+          githubUrl={githubUrl}
+          className="rounded-none bg-transparent"
+        />
+      </div>
       <DocsBody>
-        <MDX components={{ ...mdxComponents }} />
+        <Lightbox>
+          <MDX
+            components={{
+              ...mdxComponents,
+              // The home page's images are card links: they don't zoom, and all
+              // are visible on load.
+              img:
+                page.url === "/"
+                  ? (props: any) => (
+                      <defaultMdxComponents.img {...props} loading="eager" />
+                    )
+                  : (props: any) => <ImageZoom {...props} />,
+            }}
+          />
+        </Lightbox>
       </DocsBody>
-      <EditOnGitHub
-        href={`https://github.com/anudit/omniddocs/blob/main/content/${page.path}`}
-      />
+      <EditOnGitHub href={githubUrl} />
     </DocsPage>
   );
 }

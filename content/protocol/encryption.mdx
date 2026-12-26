@@ -8,7 +8,7 @@ import Diagram from "./../../components/Diagram";
 ## Introduction
 
 <br/>
-<Image src="/diagrams/enc-1-light.png" alt="Encryption" width={500} height={500} className="themedImage"/>
+<ThemedImage name="/diagrams/enc-1" loading="eager" alt="Encryption" width={2623} height={1032} />
 
 Multi-hop Proxy Re-encryption, also known as Transform Encryption,
 is a cryptographic technique that allows data encrypted with my public key, to be transformed in a way,
@@ -26,43 +26,16 @@ A proxy re-encryption implementation using the secp256k1 curve.
 
 ### Installation
 
-<Tabs items={[ 'bun', 'pnpm','yarn', 'npm']} groupId="selected-pkg-manager" persist updateAnchor>
-  <Tab value="bun">
-
-    ```sh
-    bun i @omnid/pre
-    ```
-
-  </Tab>
-  <Tab value="pnpm">
-
-    ```sh
-    pnpm i --save @omnid/pre
-    ```
-
-  </Tab>
-  <Tab value="yarn">
-
-    ```sh
-    yarn add @omnid/pre
-    ```
-
-  </Tab>
-  <Tab value="npm">
-
-    ```sh
-    npm i --save @omnid/pre
-    ```
-
-  </Tab>
-</Tabs>
+```npm
+npm i @omnid/pre
+```
 
 
 
 ## Post-Quantum Security
 
 
-<Callout type="info" emoji="ℹ️">
+<Callout type="info">
   This is very important in terms of security. https://nvlpubs.nist.gov/nistpubs/ir/2024/NIST.IR.8547.ipd.pdf
 </Callout>
 

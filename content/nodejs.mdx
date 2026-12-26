@@ -5,28 +5,9 @@ icon: Nodejs
 
 ## Installation
 
-<Tabs items={['bun', 'pnpm', 'yarn', 'npm']} groupId="selected-pkg-manager" persist updateAnchor>
-  <Tab value="bun">
-    ```sh
-    bun i @omnid/sdk
-    ```
-  </Tab>
-  <Tab value="pnpm">
-    ```sh
-    pnpm i --save @omnid/sdk
-    ```
-  </Tab>
-  <Tab value="yarn">
-    ```sh
-    yarn add @omnid/sdk
-    ```
-  </Tab>
-  <Tab value="npm">
-    ```sh
-    npm i --save @omnid/sdk
-    ```
-  </Tab>
-</Tabs>
+```npm
+npm i @omnid/sdk
+```
 
 This SDK is compatible for the Web, Server & React-Native based environments.
 Here is a tutorial on Intergating this on the [`Web`](/tutorials/web).
@@ -60,13 +41,15 @@ let relayResponse = await omnid.auth.relayLoginProof(
 ```
 
 Reference,
-```tsx
-relayLoginProof = async (
-  proof: Array<string>,
-  publicSignals: Array<string>,
-  relayEndpoint: string = "https://alchemy.omnid.io/relay/login",
-): Promise<RelayResponse>
-```
+<TypeTable
+  type={{
+    "proof": { type: "Array<string>", required: true },
+    "publicSignals": { type: "Array<string>", required: true },
+    "relayEndpoint": { type: "string", default: "\"https://alchemy.omnid.io/relay/login\"" },
+  }}
+/>
+
+Returns `Promise<RelayResponse>`.
 
 ### `exchangeForJwt`
 
@@ -82,12 +65,14 @@ const respData = await omnid.auth.exchangeForJwt({
 ```
 
 Reference,
-```tsx
-exchangeForJwt = async (
-  details: TokenExchangeRequest,
-  vaultEndpoint: string = "https://vault.omnid.io",
-): Promise<TokenExchangeResponse>
-```
+<TypeTable
+  type={{
+    "details": { type: "TokenExchangeRequest", required: true },
+    "vaultEndpoint": { type: "string", default: "\"https://vault.omnid.io\"" },
+  }}
+/>
+
+Returns `Promise<TokenExchangeResponse>`.
 
 ## Function Cloud
 
@@ -102,12 +87,14 @@ const { downloaded, downloadProgress, makeProof } = useProof(sig);
 ```
 
 Reference,
-```tsx
-getCircuitFiles = (
-  proofId: supportedProofIds,
-  cdn = ''
-): circuitFileDetails
-```
+<TypeTable
+  type={{
+    "proofId": { type: "supportedProofIds", required: true },
+    "cdn": { type: "string", default: "''" },
+  }}
+/>
+
+Returns `circuitFileDetails`.
 
 ### `makeProof`
 
@@ -117,13 +104,15 @@ const { proof, publicSignals } = await makeProof('rsa', []);
 ```
 
 Reference,
-```tsx
-makeProof = async (
-  proofId: supportedProofIds,
-  inputs: CircuitSignals,
-  node: string = `https://fc.omnid.io`
-): Promise<FunctionCloudProofResponse>
-```
+<TypeTable
+  type={{
+    "proofId": { type: "supportedProofIds", required: true },
+    "inputs": { type: "CircuitSignals", required: true },
+    "node": { type: "string", default: "`https://fc.omnid.io`" },
+  }}
+/>
+
+Returns `Promise<FunctionCloudProofResponse>`.
 
 ### `relayProof`
 
@@ -133,13 +122,15 @@ const res = await relayProof('11', []);
 ```
 
 Reference,
-```tsx
-relayProof = async (
-  groupId: number,
-  proofData: ProofData,
-  relayEndpoint: string = "https://alchemy.omnid.io/relay/login",
-): Promise<RelayResponse>
-```
+<TypeTable
+  type={{
+    "groupId": { type: "number", required: true },
+    "proofData": { type: "ProofData", required: true },
+    "relayEndpoint": { type: "string", default: "\"https://alchemy.omnid.io/relay/login\"" },
+  }}
+/>
+
+Returns `Promise<RelayResponse>`.
 
 ### `portalProof`
 
@@ -157,13 +148,15 @@ let data = await fromToken('0x00', 'eth', 'APIKEY');
 ```
 
 Reference,
-```tsx
-fromToken = async (
-  token: string,
-  chainName: string,
-  COVALENT_APIKEY: string
-): Promise<Array<TokenHolder>>
-```
+<TypeTable
+  type={{
+    "token": { type: "string", required: true },
+    "chainName": { type: "string", required: true },
+    "COVALENT_APIKEY": { type: "string", required: true },
+  }}
+/>
+
+Returns `Promise<Array<TokenHolder>>`.
 
 ### `fromSnapshot`
 
@@ -176,14 +169,16 @@ let data = await fromSnapshot(
 ```
 
 Reference,
-```tsx
-fromSnapshot = async (
-  space: string,
-  proposal: string | null = null,
-  first: number = 1000,
-  skip: number = 0
-): Promise<SnapshotVote[]>
-```
+<TypeTable
+  type={{
+    "space": { type: "string", required: true },
+    "proposal": { type: "string | null", default: "null" },
+    "first": { type: "number", default: "1000" },
+    "skip": { type: "number", default: "0" },
+  }}
+/>
+
+Returns `Promise<SnapshotVote[]>`.
 
 ### `fromEas`
 
@@ -197,13 +192,15 @@ let data = await fromEas(
 ```
 
 Reference,
-```tsx
-fromEas = async (
-  schemaId: string,
-  attestor: string,
-  chainId: 1 | 10 | 8453 | 42161 | 59144 | 11155111 | 11155420 | 534351
-): Promise<EasAttestation[]>
-```
+<TypeTable
+  type={{
+    "schemaId": { type: "string", required: true },
+    "attestor": { type: "string", required: true },
+    "chainId": { type: "1 | 10 | 8453 | 42161 | 59144 | 11155111 | 11155420 | 534351", typeDescription: "1 | 10 | 8453 | 42161 | 59144 | 11155111 | 11155420 | 534351", required: true },
+  }}
+/>
+
+Returns `Promise<EasAttestation[]>`.
 
 ## Query
 
@@ -272,9 +269,14 @@ let group = await getGroup(1);
 ```
 
 Reference,
-```tsx
-async getGroup(groupId: string, options: Omit<GroupOptions, "filters"> = {}): Promise<GroupResponse>
-```
+<TypeTable
+  type={{
+    "groupId": { type: "string", required: true },
+    "options": { type: "Omit<GroupOptions, \"filters\">", default: "{}" },
+  }}
+/>
+
+Returns `Promise<GroupResponse>`.
 
 ### `isGroupMember`
 
@@ -284,9 +286,14 @@ let res = await isGroupMember(1, 'commitment');
 ```
 
 Reference,
-```tsx
-async isGroupMember(groupId: string, member: string): Promise<boolean>
-```
+<TypeTable
+  type={{
+    "groupId": { type: "string", required: true },
+    "member": { type: "string", required: true },
+  }}
+/>
+
+Returns `Promise<boolean>`.
 
 ## SimpleMerkleTree
 
@@ -295,9 +302,11 @@ A utility class for you to quickly make merkle proofs.
 ### `makeTree`
 
 Reference,
-```tsx
-makeTree(hashedValues: Array<bigint>) {}
-```
+<TypeTable
+  type={{
+    "hashedValues": { type: "Array<bigint>", required: true },
+  }}
+/>
 
 ### `getProof`
 

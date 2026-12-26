@@ -5,36 +5,9 @@ icon: React
 
 ## Installation
 
-<Tabs items={[ 'bun', 'pnpm','yarn', 'npm']} groupId="selected-pkg-manager" persist updateAnchor>
-  <Tab value="bun">
-
-    ```sh
-    bun i @omnid/react
-    ```
-
-  </Tab>
-  <Tab value="pnpm">
-
-    ```sh
-    pnpm i --save @omnid/react
-    ```
-
-  </Tab>
-  <Tab value="yarn">
-
-    ```sh
-    yarn add @omnid/react
-    ```
-
-  </Tab>
-  <Tab value="npm">
-
-    ```sh
-    npm i --save @omnid/react
-    ```
-
-  </Tab>
-</Tabs>
+```npm
+npm i @omnid/react
+```
 
 This SDK is only for the Web, React-Native based users should use [`zk-expo`](/expo/circom) instead.
 Here is a tutorial on Intergating this on the [`Web`](/tutorials/web).
@@ -59,31 +32,30 @@ We use a CORS proxy to bypass few CORS errors while downloading assets on a Webs
 </Callout>
 
 Reference,
-```tsx
-const useProof = (
-  circuitFiles: { wasmUrl: string; zkeyUrl: string },
-  options?: {
-    differDownload?: boolean;
-    gzippedZkey?: boolean;
-    gzippedWasm?: boolean;
-    disableCache?: boolean;
-  }
-): {
-  wasmBuffer: Uint8Array | null;
-  zkeyBuffer: Uint8Array | null;
-  downloaded: boolean;
-  downloadProgress: string | null;
-  download: () => Promise<boolean>;
-  computeWitness: (wasm_buffer: Buffer, inputs: CircuitSignals) => Promise<Uint8Array>;
-  makeProof: (inputs: CircuitSignals) => Promise<{
-    proof: Groth16Proof;
-    publicSignals: PublicSignals;
-    timeTaken: number;
-    calldata: any;
-  }>;
-  clearCache: () => Promise<void>;
-}
-```
+<TypeTable
+  type={{
+    "circuitFiles": { type: "{ wasmUrl: string; zkeyUrl: string }", required: true },
+    "options.differDownload": { type: "boolean" },
+    "options.gzippedZkey": { type: "boolean" },
+    "options.gzippedWasm": { type: "boolean" },
+    "options.disableCache": { type: "boolean" },
+  }}
+/>
+
+Returns an object with:
+
+<TypeTable
+  type={{
+    "wasmBuffer": { type: "Uint8Array | null", required: true },
+    "zkeyBuffer": { type: "Uint8Array | null", required: true },
+    "downloaded": { type: "boolean", required: true },
+    "downloadProgress": { type: "string | null", required: true },
+    "download": { type: "() => Promise<boolean>", required: true },
+    "computeWitness": { type: "(wasm_buffer: Buffer, inputs: CircuitSignals) => Promise<Uint8Array>", typeDescription: "(wasm_buffer: Buffer, inputs: CircuitSignals) => Promise<Uint8Array>", required: true },
+    "makeProof": { type: "(inputs: CircuitSignals) => Promise<{ proof: Groth16Proof; publicSignals: PublicSignals; timeTaken: number; calldata: any }>", typeDescription: "(inputs: CircuitSignals) => Promise<{ proof: Groth16Proof; publicSignals: PublicSignals; timeTaken: number; calldata: any }>", required: true },
+    "clearCache": { type: "() => Promise<void>", required: true },
+  }}
+/>
 
 ## Managing Localstorage
 
@@ -96,29 +68,35 @@ import { storeUint8Array, removeUint8Array, retrieveUint8Array } from "@omnid/re
 Reference,
 
 ### `storeUint8Array`
-```tsx
-async function storeUint8Array(
-    key: string,
-    uint8ArrayData: Uint8Array,
-    storeName = 'circuit-cache'
-): Promise<void>
-```
+<TypeTable
+  type={{
+    "key": { type: "string", required: true },
+    "uint8ArrayData": { type: "Uint8Array", required: true },
+    "storeName": { type: "string", default: "'circuit-cache'" },
+  }}
+/>
+
+Returns `Promise<void>`.
 
 ### `removeUint8Array`
-```tsx
-async function removeUint8Array(
-    key: string,
-    storeName = 'circuit-cache'
-): Promise<void>
-```
+<TypeTable
+  type={{
+    "key": { type: "string", required: true },
+    "storeName": { type: "string", default: "'circuit-cache'" },
+  }}
+/>
+
+Returns `Promise<void>`.
 
 ### `retrieveUint8Array`
-```tsx
-async function retrieveUint8Array(
-    key: string,
-    storeName = 'circuit-cache'
-): Promise<Uint8Array | null>
-```
+<TypeTable
+  type={{
+    "key": { type: "string", required: true },
+    "storeName": { type: "string", default: "'circuit-cache'" },
+  }}
+/>
+
+Returns `Promise<Uint8Array | null>`.
 
 ## Tracking Events
 
@@ -139,14 +117,16 @@ useWebSocket("YourZKHash", handleMessage, true, false);
 ```
 
 Reference,
-```tsx
-export const useWebSocket = (
-  channelId: string,
-  onMessage: WebSocketMessageHandler,
-  active: boolean = false,
-  shouldReconnect: boolean = false,
-): WebSocket | null
-```
+<TypeTable
+  type={{
+    "channelId": { type: "string", required: true },
+    "onMessage": { type: "WebSocketMessageHandler", required: true },
+    "active": { type: "boolean", default: "false" },
+    "shouldReconnect": { type: "boolean", default: "false" },
+  }}
+/>
+
+Returns `WebSocket | null`.
 
 ## Managing Passkeys
 

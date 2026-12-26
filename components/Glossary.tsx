@@ -26,11 +26,11 @@ export const GlossaryRender = () => {
           style={{ textDecoration: "none" }}
           aria-label="Permalink for this section"
         >
-          <h3 className="nx-font-semibold nx-tracking-tight nx-text-slate-900 dark:nx-text-slate-100 nx-mt-8 nx-text-2xl">
+          <h3>
             {toTitleCase(word)}
           </h3>
         </a>
-        <p className="nx-mt-6 nx-leading-7">
+        <p>
           {meaning.slice(0, 1).toUpperCase()}
           {meaning.slice(1)}
         </p>

@@ -11,12 +11,16 @@ const config: NextConfig = {
     turbopackRustReactCompiler: true,
   },
   typescript: { ignoreBuildErrors: true },
+  async redirects() {
+    return [
+      { source: "/api/llm", destination: "/llms-full.txt", permanent: true },
+    ];
+  },
   async rewrites() {
     return [
-      {
-        source: "/llms.txt",
-        destination: "/api/llm",
-      },
+      { source: "/llms.txt", destination: "/llms/llms.txt" },
+      { source: "/llms-full.txt", destination: "/llms/llms-full.txt" },
+      { source: "/:path*.md", destination: "/llms/:path*.md" },
     ];
   },
 };

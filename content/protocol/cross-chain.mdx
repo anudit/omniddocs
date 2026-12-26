@@ -6,11 +6,7 @@ icon: Send
 ## Introduction
 
 <br/>
-<picture style={{height: '300px'}}>
-    <source srcSet="/diagrams/portal-1-light.png" media="(prefers-color-scheme: light)" />
-    <source srcSet="/diagrams/portal-1-dark.png" media="(prefers-color-scheme: dark)" />
-    <img src="/diagrams/portal-1-dark.png" alt="Image" className="image" />
-</picture>
+<ThemedImage name="/diagrams/portal-1" loading="eager" alt="Cross-chain proof portal" width={2301} height={929} />
 
 Manage Groups and Prove from any Chain.
 
@@ -18,7 +14,7 @@ Manage Groups and Prove from any Chain.
 
 Call the following functions on the forwarder contract to pass messages to the base chain GroupManager Contract.
 
-```solidity filename="IForwarder.sol"
+```solidity title="IForwarder.sol"
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.0;
 
@@ -53,7 +49,7 @@ interface IForwarder {
 <Step>
 ### Setup Contracts
 
-```solidity filename="OmnidDemo.sol"
+```solidity title="OmnidDemo.sol"
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.0;
 
