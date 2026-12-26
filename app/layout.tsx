@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { DocsLayout } from "fumadocs-ui/layouts/docs";
 import { baseOptions } from "@/app/layout.config";
 import { source } from "@/lib/source";
+import { Footer } from "@/components/footer/Footer";
 
 const geist = Geist({
   subsets: ["latin"],
@@ -63,6 +64,7 @@ export default function Layout({ children }: { children: ReactNode }) {
           >
             {children}
           </DocsLayout>
+          <Footer />
         </RootProvider>
       </body>
     </html>

@@ -5,7 +5,6 @@ import {
   DocsBody,
   DocsDescription,
   DocsTitle,
-  EditOnGitHub,
   MarkdownCopyButton,
   ViewOptionsPopover,
 } from "fumadocs-ui/layouts/docs/page";
@@ -87,7 +86,6 @@ export default async function Page(props: {
           />
         </Lightbox>
       </DocsBody>
-      <EditOnGitHub href={githubUrl} />
     </DocsPage>
   );
 }

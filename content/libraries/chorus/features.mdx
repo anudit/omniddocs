@@ -21,8 +21,7 @@ Every statement can be proved from Rust and from the React Native package, and
 checked by a Solidity verifier: `ChorusVerifier` for membership and
 `ChorusBatchVerifier` for batches. The others are checked by a typed contract
 each: `CommonControlVerifier`, `NonMembershipVerifier`, `IntersectVerifier`,
-`RlnVerifier` and `WeightedVerifier`. All of them are experimental and
-unaudited, and membership is the only one with a frozen wire format.
+`RlnVerifier` and `WeightedVerifier`. All of them are experimental, and membership is the only one with a frozen wire format.
 
 The five typed contracts share one engine. Each statement is stored as a short
 description, and one verifier checks all of them (see the

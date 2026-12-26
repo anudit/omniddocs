@@ -117,7 +117,7 @@ at least 365 days, without handing over your account.
   verifies Sophon's leanSPHINCS:160-v1 signature and a zero-knowledge proof about the
   recorded response in one transaction, for ~11.6M gas on an L2.
 - No one else has to be trusted to check the proof on its behalf. v17 covers
-  AES-128-GCM, and is experimental and not yet audited.
+  AES-128-GCM, and is experimental.
 - If EIP-8288 (in-mempool signature and STARK aggregation, still a draft) lets
   contracts submit their own STARKs, v17 drops from about 11.66M gas to roughly
   150–200k. The block builder would check the AIR proof in its aggregate
@@ -217,8 +217,8 @@ assume a prover that makes up to `2^64` hash queries.
 
 | Backend | Reported figure | Total error after `2^64` queries | Formal verification (Lean) | Notes |
 | --- | --- | --- | --- | --- |
-| v11 (`zkf-sumcheck`) | 192.1 bits (union, query budget already subtracted) | **≈ 192 bits** | **95%**. Soundness, zero knowledge, parameters and the link to the verifier's executable model are done. Completeness is done for the signed and unsigned openings, including the response arithmetic. Two items remain: deriving the honest witness for the verifier's claim, and composing the relation prefix. Separately, the H2 disclosure check is proved only for given windows. | Classical round-by-round soundness. The stronger of the two. |
-| v16_fr (on-chain) | ≥ 128 bits per term | **≈ 125.9 bits** for the union | **100%**. Soundness, completeness, zero knowledge (including adaptive-point HVZK), parameters and the link to the deployed verifier (calldata decoders, Keccak chain, attested root) are proved in Lean. An independent human review of the adaptive-point argument is still pending. | The 256-bit Keccak collision term alone is `2^-128`, so the union cannot reach 128. Conditional on ePrint 2026/391, Thm 8.1. |
+| v11 (`zkf-sumcheck`) | 192.1 bits (union, query budget already subtracted) | **≈ 192 bits** | **99%**. Soundness (including the H2 disclosure being fixed by the committed witness), zero knowledge, parameters and the link to the verifier's executable model are done. Completeness is done for the signed and unsigned openings, including the response arithmetic. For signed openings, the verifier's own Level-1 claim is shown to be met whenever the honest data satisfies the batch equations. Still open for completeness: proving that the honest data satisfies those equations, the same step for unsigned openings, composing the relation phase, and an end-to-end bound for the honest prover. | Classical round-by-round soundness. The stronger of the two. |
+| v16_fr (on-chain) | ≥ 128 bits per term | **≈ 125.9 bits** for the union | **100%**. Soundness, completeness, zero knowledge (including adaptive-point HVZK), parameters and the link to the deployed verifier (calldata decoders, Keccak chain, attested root) are proved in Lean. | The 256-bit Keccak collision term alone is `2^-128`, so the union cannot reach 128. Conditional on ePrint 2026/391, Thm 8.1. |
 | v17 (experimental) | Not published yet | — | **2%**. Only the parameter certificates are checked. | Not yet covered by a soundness proof. |
 
 The percentages are weighted estimates against a fixed definition of done:

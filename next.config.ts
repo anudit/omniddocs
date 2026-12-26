@@ -20,6 +20,11 @@ const config: NextConfig = {
         permanent: true,
       },
       {
+        source: "/integration/:page(deployments|subgraph)",
+        destination: "/protocol/:page",
+        permanent: true,
+      },
+      {
         source: "/expo/:path*",
         destination: "/libraries/zk-expo",
         permanent: true,

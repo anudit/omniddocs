@@ -1,0 +1,19 @@
+/* The page dissolves into its own inverse. */
+.footer { --ink: var(--color-fd-background); --inverse: var(--color-fd-foreground); position: relative; width: 100%; overflow: hidden; font-family: var(--font-geist-mono), monospace; }
+.art { display: block; width: 100%; height: clamp(440px, 58vw - 120px, 740px); font-family: var(--font-geist-mono), monospace; }
+.body { margin-top: -1px; padding: 3rem 5vw 2rem; background: var(--inverse); color: var(--ink); font-size: 0.8125rem; }
+.body ::selection { background: var(--ink); color: var(--inverse); }
+.main { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2.5rem; }
+.brand { display: flex; align-items: center; gap: 1rem; }
+.icon { width: 3rem; height: 3rem; fill: currentColor; flex-shrink: 0; }
+.name { font-family: var(--font-eb-garamond), serif; font-weight: 800; font-size: 2rem; line-height: 1.1; letter-spacing: -1px; }
+.links { display: flex; flex-wrap: wrap; gap: 0.75rem 1.75rem; text-transform: uppercase; }
+.links a { text-underline-offset: 4px; }
+.links a:hover { text-decoration: underline; }
+.links a:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+.base { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 2rem; margin-top: 3rem; text-transform: uppercase; }
+.hint kbd { font: inherit; padding: 0 0.4em; background: var(--ink); color: var(--inverse); }
+
+@media (hover: none) {
+  .hint { display: none; }
+}
