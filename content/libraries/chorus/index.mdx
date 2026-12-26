@@ -39,17 +39,6 @@ can tell which member sent it.
 As with a real chorus, the more singers there are, the harder it is to single
 one out. In a group of two, a listener already has an even chance of guessing.
 
-## At a glance
-
-| | Chorus |
-| --- | --- |
-| Proof system | A dedicated sum-check argument with a hash-based commitment |
-| Trusted setup | No |
-| Broken by Shor's algorithm | No: it uses no curve |
-| Hash | Poseidon2 (BN254, `t = 4`) |
-| Proof size | 38–61 KB |
-| L1 verification gas | 1.5M–2.4M |
-
 ## How it works
 
 A group wants to hear from its members without knowing who is speaking.
@@ -154,6 +143,17 @@ N = P2(s, scope, 0, 2)[0]
 The verifier learns that a member sent this message, and has not sent another in
 this scope. What hides the member is the crowd: the group should be large, since
 in a group of two a guess is right half the time.
+
+## At a glance
+
+| | Chorus |
+| --- | --- |
+| Proof system | A dedicated sum-check argument with a hash-based commitment |
+| Trusted setup | No |
+| Broken by Shor's algorithm | No: it uses no curve |
+| Hash | Poseidon2 (BN254, `t = 4`) |
+| Proof size | 38–61 KB |
+| L1 verification gas | 1.5M–2.4M |
 
 ## Keys
 
