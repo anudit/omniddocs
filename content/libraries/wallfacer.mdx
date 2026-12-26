@@ -114,8 +114,8 @@ at least 365 days, without handing over your account.
 ### Checking it on chain
 
 - A contract can check the whole claim itself. With the **v17** backend it
-  verifies Sophon's ML-DSA-44 signature and a zero-knowledge proof about the
-  recorded response in one transaction, for about 13M gas on an L2.
+  verifies Sophon's leanSPHINCS:160-v1 signature and a zero-knowledge proof about the
+  recorded response in one transaction, for ~11.6M gas on an L2.
 - No one else has to be trusted to check the proof on its behalf. v17 covers
   AES-128-GCM, and is experimental and not yet audited.
 
@@ -162,6 +162,13 @@ public keys as `zkf3:mldsa44:<auth>:mldsa44:<attestation>`. Notary keys can
 also be distributed through a signed key registry backed by the transparency
 log.
 
+For v17, Sophon signs with a third, dedicated leanSPHINCS:160-v1 key
+(`ZKF_AIR_LEANSPHINCS_KEY_FILE`). This is the hash-based scheme that EIP-8141
+verifies natively. A leanSPHINCS key can make only a fixed number of signatures
+(33,981,680 with the default profile), so Sophon records each one in
+`ZKF_AIR_LEANSPHINCS_COUNTER` before it signs, and stops at the limit. The v17
+contract pins the `leansphincs:160-v1:<key>` that Sophon logs at startup.
+
 ## Proof backends
 
 Wallfacer uses a different proof system at each stage. All of them are
@@ -171,10 +178,11 @@ hash-based, so none relies on elliptic curves or pairings for soundness.
 | --- | --- | --- |
 | `zkf-sumcheck` **v11** | Stage 1 proofs to Sophon; Stage 2 presentations that hide records (AES only) | A sum-check argument over a binary-field circuit IR (AES, ChaCha20, SHA-2, GHASH and JSON gadgets), opened with a Ligerito polynomial commitment. Rows are blinded and every prover message is masked, so Sophon learns nothing beyond the public claim. |
 | `zkf-sumcheck` **v16_fr** | On-chain use | The same sum-check approach over the BN254 scalar field, with Reed–Solomon codes and Keccak Merkle trees, so Solidity can verify it. There is no pairing and no trusted setup. Chorus uses the same commitment scheme. |
-| **v17** | On-chain use, the whole claim | A zero-knowledge AIR over the KoalaBear field, with a hash-based commitment (BEEP) and Keccak Fiat–Shamir. The contract checks the response ciphertext against a pattern, with no attester. About 13M gas. Experimental. |
+| **v17** | On-chain use, the whole claim | A zero-knowledge AIR over the KoalaBear field, with a hash-based commitment (BEEP) and Keccak Fiat–Shamir. The contract checks the response ciphertext against a pattern, with no attester. About 11.7M gas, with Sophon's leanSPHINCS signature. Experimental. |
 
 **On-chain, without v17.** `zkf-attester` verifies a presentation, commits to the values it
-proved as a v16 table, and signs the root with ML-DSA-44. A dApp then checks
+proved as a v16 table, and signs the root with leanSPHINCS:160-v1 by default
+(ML-DSA-44 is an option). A dApp then checks
 v16 openings against that root through the `ZkfAttestedRoot` contract. This
 path needs record hiding, so it works with AES only. It adds one more key to
 trust: the chain believes whatever the attester signs.
@@ -206,7 +214,8 @@ assume a prover that makes up to `2^64` hash queries.
 | v11 (`zkf-sumcheck`) | 192.1 bits (union, query budget already subtracted) | **≈ 192 bits** | Classical round-by-round soundness. The stronger of the two. |
 | v16_fr (on-chain) | ≥ 128 bits per term | **≈ 125.9 bits** for the union | The 256-bit Keccak collision term alone is `2^-128`, so the union cannot reach 128. Conditional on ePrint 2026/391, Thm 8.1. |
 
-**Post-quantum scope.** Signatures are ML-DSA, and `X25519MLKEM768` protects
+**Post-quantum scope.** Signatures are ML-DSA, or leanSPHINCS where a contract
+checks them, and `X25519MLKEM768` protects
 the session. Setting `requirePq` enforces both. That is not post-quantum
 security for the whole stack: server certificates are still classical, and no
 backend makes a quantum random-oracle (QROM) claim. Setting
