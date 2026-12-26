@@ -1,6 +1,7 @@
 {
   "title": "Protocol",
   "pages": [
+    "human-chain",
     "cross-chain",
     "transaction-relay",
     "deployments",

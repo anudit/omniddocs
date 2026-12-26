@@ -1,0 +1,231 @@
+---
+title: Human Chain
+description: People who meet confirm each other as human. How a meeting is recorded, how vouches admit you to an anonymous group, and how people you trust help you recover a lost root key.
+icon: Link
+---
+
+The Human Chain is how Omnid knows that there is a person behind a key. Two people
+meet, and their devices sign a record of it. Enough people vouch for you, and you
+join a group of humans, where you can prove you belong without saying who you are.
+The same people can help you recover your identity if you lose it.
+
+| Part | What it gives you | Built on |
+| --- | --- | --- |
+| [Meeting record](#1-the-meeting-record) | Evidence that two keys met, held by both people | [leanSPHINCS and X-Wing](/libraries/hhq-identity) |
+| ["A human" group](#2-the-a-human-group) | An anonymous proof that enough members vouched for you | [Chorus](/libraries/chorus) |
+| [Social recovery](#3-social-recovery) | Your root key back, with 3 of 5 contacts and a passphrase | X-Wing and secret sharing |
+
+## 1. The meeting record
+
+Both people sign the same statement. It names both of them, so neither signature
+can be reused for a meeting with someone else.
+
+```
+omnid/meeting/v1
+Person 1: <signing key> <hash of X-Wing key>
+Person 2: <signing key> <hash of X-Wing key>
+Nonces:   <nonce 1> <nonce 2>
+Date:     2026-12-26
+```
+
+The person with the lower signing key goes first, so that both devices build the
+same text. The date is only a day, and there is no location.
+
+1. **Pair.** Each person scans the other's QR code. It holds their signing key, the
+   hash of their X-Wing key, a fresh nonce, and how to reach their device.
+2. **Exchange.** The devices swap X-Wing keys over Bluetooth or an encrypted relay,
+   check them against the hashes, and set up an
+   [encrypted connection](/libraries/hhq-identity#connections).
+3. **Confirm.** Each person sees who they are about to confirm, and accepts.
+4. **Sign.** Each device signs the statement, sends its signature, and checks the
+   one it receives.
+5. **Keep.** Each person stores the statement and both signatures on their own
+   device. Nothing is published.
+
+A leanSPHINCS signature is 6,772 bytes, and one QR code holds at most 2,953. That
+is why the QR code only pairs the devices, and the signatures travel separately.
+
+Scanning in both directions matters. It means that each device takes the other's
+keys from the screen in front of it, and a relay cannot swap them.
+
+## 2. The "A human" group
+
+A meeting record names two people, so it is not something to show around. To prove
+that you are human without naming anyone, you join a Chorus group.
+
+1. You give the people you met your **commitment** for this group.
+2. Each one who is already a member can vouch for it, anonymously.
+3. At the threshold, the contract adds your commitment to the group.
+4. From then on, you can prove to any app that you are a member, without saying
+   which one.
+
+The first members are a small set of founders who know each other. The
+[vouched group](/libraries/chorus/examples#vouched-group) example already does
+threshold admission. The Human Chain adds three rules.
+
+### A cap on vouches
+
+Each member has a fixed number of vouches per period. A vouch carries two membership
+proofs, both bound to the applicant, and each spends a
+[nullifier](/libraries/chorus/features#scopes-and-nullifiers) of its own:
+
+```
+applicant_scope = keccak(contract, "applicant", applicant, round)
+budget_scope    = keccak(contract, "budget", period, slot)
+
+vouch(applicant, slot, proof_a, proof_b):
+    require slot < cap
+    verify proof_a in applicant_scope, message = applicant
+    verify proof_b in budget_scope,    message = applicant
+    spend both nullifiers
+    vouches[applicant][round] += 1
+    if vouches[applicant][round] == threshold:
+        admit or renew the applicant
+```
+
+The first proof stops a member from vouching twice for the same person. The second
+limits the group to `members × cap` vouches per period.
+
+The two proofs do not show that they came from the same member, so one member can
+lend a slot to another. The total stays the same. Two proofs also cost about twice
+the gas of one.
+
+### Expiry
+
+Membership lasts for a fixed time. To stay, you collect a new set of vouches before
+it runs out. The `round` in the scope goes up each time, so the same people can vouch
+for you again. Once it has run out, anyone can ask the contract to remove you.
+
+### Removal
+
+A member can leave at any time. Members can also vote to remove a commitment, with a
+higher threshold than admission and a round number of its own.
+
+Each removal [revokes every earlier root](/libraries/chorus/features#removal), and
+proofs in progress have to be made again. Expired members are therefore best removed
+together, at the end of a period.
+
+## 3. Social recovery
+
+Your root key is the only secret behind your identity. Social recovery lets **3 of 5**
+trusted contacts help you restore it, together with a **passphrase** that only you
+know. Neither is enough without the other.
+
+### Setting it up
+
+```
+S      = 32 random bytes
+P      = Argon2id(passphrase, salt)
+K      = HKDF-SHA512(salt = "omnid-recovery/v1", ikm = S || P, info = "seal")
+sealed = AEAD-encrypt(K, root)
+
+share_1 … share_5 = Shamir(S, 3 of 5)
+```
+
+1. Your device seals the root with a key made from a random secret `S` **and** your
+   passphrase.
+2. It splits `S` into five shares, any three of which give `S` back. Two say
+   nothing about it.
+3. It encrypts each share to one contact's X-Wing key, taken from your meeting
+   record, and sends it with a copy of `sealed`, the salt, the Argon2id settings and
+   the hashes of all five shares.
+4. It deletes `S`, `P`, `K` and the shares.
+
+The shares are of `S`, not of the root. Three contacts together get a sealed root
+that they still cannot open without the passphrase.
+
+<Callout type="warn">
+  Nobody can reset the passphrase, and recovery does not work without it. Let the app
+  generate it, for example as six random words, and keep it on paper, away from your
+  devices. Write down who your five contacts are too.
+</Callout>
+
+### Recovering
+
+1. The new device makes a **temporary** X-Wing key and shows it as a QR code, or its
+   hash if the key travels separately.
+2. You meet a contact, or call someone who knows your face and voice. They check that
+   it is you, and that the key is the one on your device.
+3. Their device decrypts your share, encrypts it to the temporary key, and sends it
+   with the sealed root.
+4. After three contacts, your device checks each share against its hash, rebuilds
+   `S`, asks for the passphrase, and opens the root.
+5. It deletes the temporary key, and sets up recovery again with a new `S`.
+
+### What comes back
+
+| | [Email recovery](/libraries/hhq-identity#recovering-an-account) | Social recovery |
+| --- | --- | --- |
+| Account | Yes, under a new key | Yes, under the same key |
+| Chorus memberships | No | Yes, if they have not expired |
+| Secrets encrypted to your X-Wing key | No | Yes, if you still have the ciphertext |
+| Connection keys | No | Not from the root alone |
+| Who can take over | Whoever controls the email | Three contacts who also have the passphrase |
+
+A connection key also mixes in a random secret from your old device, which the root
+cannot recreate. Restore it from an encrypted backup, or connect again. The same goes
+for meeting records: the other person still has a copy.
+
+## What can go wrong
+
+### Collusion
+
+- **Friends can admit fake people.** The contract counts vouches. It cannot see
+  whether a meeting took place, or whether the applicant exists.
+- **The cap slows this down, and does not stop it.** Fake members can vouch as well.
+  If a colluding group uses all its vouches on fakes, it can grow by a factor of
+  `1 + cap / threshold` each period. With a cap of 1 and a threshold of 5, that is
+  20%. With a cap equal to the threshold, it doubles.
+- **One person can join more than once**, by giving different commitments to different
+  people. No one can see that they belong together.
+- **Meetings can be faked at a distance.** A QR code can be sent over a video call.
+  Signing shows that two keys took part, not that two people stood in one room.
+
+Membership therefore means **"enough members vouched for this key"**. It does not mean
+"one unique human", and an app should not present it that way. Where a fake member
+would be costly, ask for more evidence.
+
+### Privacy
+
+- **A map of who met whom is dangerous.** It shows friends, sources and movements.
+  Records stay on devices, and no server should collect them.
+- **A record can be shown by either person.** The signatures prove the meeting to
+  anyone who sees them, and deleting your copy does not delete theirs.
+- **The people who vouch for you know your commitment.** They can see when you joined
+  and whether you are still a member. They cannot tell which proofs are yours.
+- **Timing gives things away.** A meeting followed at once by vouches links the two.
+  Send vouches through a relay, after a random delay.
+- **A small group hides little.** In a group of ten, each member is one of ten.
+- **A relay sees who talks to whom**, even though it cannot read what they say. Prefer
+  Bluetooth.
+
+### Recovery abuse
+
+| What an attacker has | What happens |
+| --- | --- |
+| Up to 2 shares | Nothing, even with the passphrase |
+| The passphrase alone | Nothing |
+| 3 shares | They can guess passphrases offline, without limit. Argon2id slows each guess. A strong passphrase holds and a weak one falls |
+| 3 shares and the passphrase | They have your root, and with it all your keys |
+
+- **Someone may pretend to be you.** A message that says "I lost my phone" is the
+  obvious attack. Contacts should confirm in person or on a live call, and never from
+  a text. Voices and faces can be faked on a call, so meeting is safer.
+- **Choose contacts who do not all know each other.** It makes collusion harder. Do
+  not tell them who the others are.
+- **Losing three contacts ends recovery.** Check now and then that they still have
+  their shares, and replace anyone who does not.
+- **Replacing a contact does not cancel old shares.** Three old shares and the old
+  passphrase still open the old sealed root. If you think both are exposed, move to a
+  new root.
+- **Recovery does not undo theft.** It returns the same root. If someone else has it,
+  they still do, and only a new root helps. Moving memberships to a new root is not
+  designed yet.
+
+## Still to be decided
+
+- The admission threshold, the cap, and the length of a period and of a membership.
+- The threshold for removing a member, high enough that a small group cannot use it
+  to push people out.
+- How the founders are chosen.
+- How to move to a new root after a theft.
