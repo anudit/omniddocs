@@ -118,6 +118,12 @@ at least 365 days, without handing over your account.
   recorded response in one transaction, for ~11.6M gas on an L2.
 - No one else has to be trusted to check the proof on its behalf. v17 covers
   AES-128-GCM, and is experimental and not yet audited.
+- If EIP-8288 (in-mempool signature and STARK aggregation, still a draft) lets
+  contracts submit their own STARKs, v17 drops from about 11.66M gas to roughly
+  150–200k. The block builder would check the AIR proof in its aggregate
+  proof, and the contract would read only the statement. v17 is already on
+  KoalaBear, the field 8288 uses, but its AIR would have to be rebuilt in the
+  Lean Ethereum STARK format.
 
 ### The whole system
 
