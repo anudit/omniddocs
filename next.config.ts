@@ -25,8 +25,13 @@ const config: NextConfig = {
         permanent: true,
       },
       {
-        source: "/tutorials/:page(noir|halo2)",
-        destination: "/tutorials/circom",
+        source: "/protocol/vault",
+        destination: "/protocol",
+        permanent: true,
+      },
+      {
+        source: "/tutorials/:path*",
+        destination: "/",
         permanent: true,
       },
     ];

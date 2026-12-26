@@ -24,7 +24,6 @@ import { FeatureCard } from "@/components/FeatureCard";
 import { markdownUrl } from "@/lib/llm";
 import { siteUrl } from "@/lib/site";
 import { File, Folder, Files } from "fumadocs-ui/components/files";
-import { GlossaryComp } from "@/components/Glossary";
 
 const mdxComponents = {
   ...defaultMdxComponents,
@@ -39,7 +38,6 @@ const mdxComponents = {
   File: File,
   Folder: Folder,
   Files: Files,
-  GlossaryComp: GlossaryComp,
   Accordion,
   Accordions,
   TypeTable,

@@ -4,7 +4,6 @@
     "authentication",
     "cross-chain",
     "encryption",
-    "vault",
     "connections",
     "transaction-relay"
   ]

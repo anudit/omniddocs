@@ -5,7 +5,7 @@ icon: Expo
 ---
 
 `zk-expo` is an Expo module that makes Groth16 proofs for
-[Circom](/tutorials/circom) circuits on the device. The prover is native Rust, so
+[Circom](https://github.com/iden3/circom) circuits on the device. The prover is native Rust, so
 there is no WebAssembly runtime and no server: the private inputs stay on the
 phone.
 
@@ -46,7 +46,7 @@ Then rebuild the native app with `bunx expo run:ios` or `bunx expo run:android`.
 
 ## Prepare the circuit
 
-The [Circom tutorial](/tutorials/circom) covers writing a circuit and producing
+The [Circom docs](https://github.com/iden3/circom/blob/master/mkdocs/docs/getting-started/proving-circuits.md) cover writing a circuit and producing
 its `.zkey`. The graph comes from `build-circuit`, a tool in
 [circom-witnesscalc](https://github.com/anudit/circom-witnesscalc):
 
@@ -116,8 +116,8 @@ export default function App() {
 }
 ```
 
-The inputs are the ones for the `CheckMult` circuit in the
-[Circom tutorial](/tutorials/circom). Pass numbers as strings, since field
+The inputs are the ones for the `CheckMult` circuit in
+[circom-template](https://github.com/anudit/circom-template). Pass numbers as strings, since field
 elements do not fit in a JavaScript number.
 
 ### Speed up the first proof
@@ -150,9 +150,6 @@ const args = [
   publicSignals,
 ];
 ```
-
-See [On-chain Verification](/tutorials/on-chain-verification) for calling the
-contract.
 
 ## API reference
 
