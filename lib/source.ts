@@ -1,6 +1,8 @@
 import { createElement } from "react";
 import { defineDocs } from "fumadocs-mdx/macro";
 import { loader } from "fumadocs-core/source";
+import { pageSchema } from "fumadocs-core/source/schema";
+import { z } from "zod";
 import { icons } from "lucide-react";
 import {
   ReactNativeIcon,
@@ -13,6 +15,12 @@ import { BookTextIcon } from "@/components/icons/BookIcon";
 
 const docs = defineDocs({
   dir: "content",
+  docs: {
+    schema: pageSchema.extend({
+      // Social preview image, as a path under public/. Defaults to /og.jpg.
+      image: z.string().optional(),
+    }),
+  },
 });
 
 export const source = loader(docs.toFumadocsSource(), {

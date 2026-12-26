@@ -34,20 +34,8 @@ export default function Layout({ children }: { children: ReactNode }) {
         <meta name="msapplication-TileColor" content="#f4efee" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <meta httpEquiv="Content-Language" content="en" />
-        <meta
-          name="description"
-          content="Documentation to build on the Omnid.io Ecosystem."
-        />
-        <meta
-          name="og:description"
-          content="Documentation to build on the Omnid.io Ecosystem."
-        />
-        <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:image" content="/og.jpg" />
         <meta name="twitter:site:domain" content="omnid.io" />
         <meta name="twitter:url" content="https://omnid.io" />
-        <meta name="og:title" content={"Omnid Docs"} />
-        <meta name="og:image" content="/og.jpg" />
         <meta name="apple-mobile-web-app-title" content="Omnid" />
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
         <meta

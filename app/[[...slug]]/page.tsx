@@ -9,6 +9,7 @@ import {
   MarkdownCopyButton,
   ViewOptionsPopover,
 } from "fumadocs-ui/layouts/docs/page";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import defaultMdxComponents from "fumadocs-ui/mdx";
 import { Tabs, Tab } from "fumadocs-ui/components/tabs";
@@ -21,6 +22,7 @@ import { TypeTable } from "fumadocs-ui/components/type-table";
 import { ThemedImage } from "@/components/ThemedImage";
 import { FeatureCard } from "@/components/FeatureCard";
 import { markdownUrl } from "@/lib/llm";
+import { siteUrl } from "@/lib/site";
 import { File, Folder, Files } from "fumadocs-ui/components/files";
 import { GlossaryComp } from "@/components/Glossary";
 
@@ -98,13 +100,21 @@ export async function generateStaticParams() {
 
 export async function generateMetadata(props: {
   params: Promise<{ slug?: string[] }>;
-}) {
+}): Promise<Metadata> {
   const params = await props.params;
   const page = source.getPage(params.slug);
   if (!page) notFound();
 
+  const title = "Omnid - " + page.data.title;
+  const description =
+    page.data.description ?? "Documentation to build on the Omnid.io Ecosystem.";
+  const image = page.data.image ?? "/og.jpg";
+
   return {
-    title: "Omnid - " + page.data.title,
-    description: page.data.description,
+    metadataBase: new URL(siteUrl),
+    title,
+    description,
+    openGraph: { title, description, url: page.url, images: image },
+    twitter: { card: "summary_large_image", title, description, images: image },
   };
 }
