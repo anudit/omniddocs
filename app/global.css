@@ -190,3 +190,18 @@
 .dark [role="dialog"] img[src^="/diagrams/"][src$=".svg"]:not(.svgThemed) {
   filter: invert(1) hue-rotate(180deg);
 }
+
+/*
+ * The sidebar footer is a boxed toolbar for icon links. There are none, so drop
+ * the box and leave the theme toggle on its own.
+ */
+#nd-sidebar div:has(> [data-theme-toggle]) {
+  border-width: 0;
+  padding: 0;
+  background-color: transparent;
+}
+
+#nd-sidebar [data-theme-toggle] {
+  border-width: 0;
+  padding: 0;
+}

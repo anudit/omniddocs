@@ -6,7 +6,6 @@ import {
   ReactNativeIcon,
   ExpoIcon,
   NodeJsIcon,
-  EyeOffIcon2,
 } from "@/components/icons";
 import { FingerprintIcon } from "@/components/icons/FingerprintIcon";
 import { SearchIcon } from "@/components/icons/SearchIcon";
@@ -25,8 +24,6 @@ export const source = loader(docs.toFumadocsSource(), {
     if (icon.toLowerCase() == "react") return createElement(ReactNativeIcon);
     if (icon.toLowerCase() == "expo") return createElement(ExpoIcon);
     if (icon.toLowerCase() == "nodejs") return createElement(NodeJsIcon);
-    if (icon.toLowerCase() == "EyeOffIcon2".toLowerCase())
-      return createElement(EyeOffIcon2);
     if (icon.toLowerCase() == "FingerprintIcon".toLowerCase())
       return createElement(FingerprintIcon);
     if (icon.toLowerCase() == "SearchIcon".toLowerCase())

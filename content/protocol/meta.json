@@ -1,7 +1,6 @@
 {
   "title": "Protocol",
   "pages": [
-    "zk-proofs",
     "authentication",
     "cross-chain",
     "encryption",

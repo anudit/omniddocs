@@ -4,17 +4,28 @@ title: Get Started
 
 ## Choose your Adventure
 
-<Cards num={2}>
-  <Card
+<Cards>
+  <FeatureCard
     title="The Why ?"
+    description="The case for Omnid: an identity you own, and can prove things about."
+    image="/network.webp"
+    top="#232323"
+    bottom="#323232"
     href="https://omnid.io/"
-  >
-    ![why](/network.webp)
-  </Card>
-  <Card title="The How ?" href="/protocol">
-    ![How](/spiral.webp)
-  </Card>
-  <Card title="The Where ?">
-    ![where](/gate.webp)
-  </Card>
+  />
+  <FeatureCard
+    title="The How ?"
+    description="Inside the protocol: authentication, encryption, the vault and cross-chain messaging."
+    image="/spiral.webp"
+    top="#4885ab"
+    bottom="#1a4678"
+    href="/protocol"
+  />
+  <FeatureCard
+    title="The Where ?"
+    description="Where Omnid goes next."
+    image="/gate.webp"
+    top="#709795"
+    bottom="#688984"
+  />
 </Cards>

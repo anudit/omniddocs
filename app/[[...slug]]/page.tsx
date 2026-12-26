@@ -19,6 +19,7 @@ import { ImageZoom, Lightbox } from "fumadocs-ui/components/image-zoom";
 import { Accordion, Accordions } from "fumadocs-ui/components/accordion";
 import { TypeTable } from "fumadocs-ui/components/type-table";
 import { ThemedImage } from "@/components/ThemedImage";
+import { FeatureCard } from "@/components/FeatureCard";
 import { markdownUrl } from "@/lib/llm";
 import { File, Folder, Files } from "fumadocs-ui/components/files";
 import { GlossaryComp } from "@/components/Glossary";
@@ -41,6 +42,7 @@ const mdxComponents = {
   Accordions,
   TypeTable,
   ThemedImage,
+  FeatureCard,
   Button: ({ ref: _ref, ...props }: any) => (
     <button {...props}>{props.children}</button>
   ),
@@ -80,14 +82,7 @@ export default async function Page(props: {
           <MDX
             components={{
               ...mdxComponents,
-              // The home page's images are card links: they don't zoom, and all
-              // are visible on load.
-              img:
-                page.url === "/"
-                  ? (props: any) => (
-                      <defaultMdxComponents.img {...props} loading="eager" />
-                    )
-                  : (props: any) => <ImageZoom {...props} />,
+              img: (props: any) => <ImageZoom {...props} />,
             }}
           />
         </Lightbox>
