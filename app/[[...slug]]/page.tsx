@@ -47,6 +47,67 @@ const mdxComponents = {
   ),
 };
 
+type SourcePage = NonNullable<ReturnType<typeof source.getPage>>;
+
+/** What search engines and link previews are told about a page. */
+function pageMeta(page: SourcePage) {
+  const home = page.url === "/";
+  return {
+    title: home
+      ? "Omnid Docs: an identity you own"
+      : `${page.data.title} | Omnid Docs`,
+    description:
+      page.data.description ??
+      (home
+        ? "Omnid is an identity you own: show you are human and what you have done, revealing only what you choose. Docs for its libraries and protocol."
+        : "Documentation to build on the Omnid.io Ecosystem."),
+    image: page.data.image ?? "/og.jpg",
+  };
+}
+
+/** Structured data: the page, and the trail of pages above it. */
+function jsonLd(page: SourcePage) {
+  const { title, description, image } = pageMeta(page);
+  const absolute = (path: string) => new URL(path, siteUrl).href;
+  const trail = [
+    { name: "Omnid Docs", item: absolute("/") },
+    ...page.slugs
+      .map((_, i) => source.getPage(page.slugs.slice(0, i + 1)))
+      .filter((above) => above !== undefined)
+      .map((above) => ({ name: above.data.title, item: absolute(above.url) })),
+  ];
+  const publisher = {
+    "@type": "Organization",
+    name: "Omnid",
+    url: "https://omnid.io",
+    logo: absolute("/icon512_rounded.png"),
+  };
+
+  return JSON.stringify({
+    "@context": "https://schema.org",
+    "@graph": [
+      page.url === "/"
+        ? { "@type": "WebSite", name: "Omnid Docs", url: absolute("/"), description, publisher }
+        : {
+            "@type": "TechArticle",
+            headline: title,
+            description,
+            url: absolute(page.url),
+            image: absolute(image),
+            publisher,
+          },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: trail.map((crumb, i) => ({
+          "@type": "ListItem",
+          position: i + 1,
+          ...crumb,
+        })),
+      },
+    ],
+  }).replaceAll("<", "\\u003c");
+}
+
 export default async function Page(props: {
   params: Promise<{ slug?: string[] }>;
 }) {
@@ -66,6 +127,10 @@ export default async function Page(props: {
       tableOfContent={{ style: "block" }}
       tableOfContentPopover={{ style: "block" }}
     >
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: jsonLd(page) }}
+      />
       <DocsTitle className="font-serif text-4xl leading-tight font-normal">{page.data.title}</DocsTitle>
       <DocsDescription className="text-base">{page.data.description}</DocsDescription>
       <div className="flex flex-row flex-wrap items-center gap-2 pb-6">
@@ -101,16 +166,30 @@ export async function generateMetadata(props: {
   const page = source.getPage(params.slug);
   if (!page) notFound();
 
-  const title = "Omnid - " + page.data.title;
-  const description =
-    page.data.description ?? "Documentation to build on the Omnid.io Ecosystem.";
-  const image = page.data.image ?? "/og.jpg";
+  const { title, description, image } = pageMeta(page);
 
   return {
-    metadataBase: new URL(siteUrl),
     title,
     description,
-    openGraph: { title, description, url: page.url, images: image },
-    twitter: { card: "summary_large_image", title, description, images: image },
+    alternates: {
+      canonical: page.url,
+      types: { "text/markdown": markdownUrl(page.url) },
+    },
+    openGraph: {
+      type: "article",
+      siteName: "Omnid Docs",
+      locale: "en_GB",
+      title,
+      description,
+      url: page.url,
+      images: image,
+    },
+    twitter: {
+      card: "summary_large_image",
+      site: "@ProjectOmnid",
+      title,
+      description,
+      images: image,
+    },
   };
 }

@@ -34,7 +34,7 @@ const config: NextConfig = {
         destination: "/",
         permanent: true,
       },
-      { source: "/protocol", destination: "/", permanent: false },
+      { source: "/protocol", destination: "/", permanent: true },
       {
         source: "/protocol/:page(authentication|encryption|connections)",
         destination: "/libraries/hhq-identity",
@@ -54,6 +54,19 @@ const config: NextConfig = {
         source: "/tutorials/:path*",
         destination: "/",
         permanent: true,
+      },
+    ];
+  },
+  async headers() {
+    return [
+      {
+        source: "/sw.js",
+        headers: [{ key: "Cache-Control", value: "no-cache" }],
+      },
+      // Copies of pages for tools. Search engines should list the pages.
+      {
+        source: "/:path*.md",
+        headers: [{ key: "X-Robots-Tag", value: "noindex" }],
       },
     ];
   },

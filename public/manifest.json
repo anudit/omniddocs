@@ -1,42 +1,48 @@
 {
-    "theme_color": "#f4efee",
-    "background_color": "#f4efee",
-    "icons": [
-        {
-            "purpose": "maskable",
-            "sizes": "512x512",
-            "src": "icon512_maskable.png",
-            "type": "image/png"
-        },
-        {
-            "purpose": "any",
-            "sizes": "512x512",
-            "src": "icon512_rounded.png",
-            "type": "image/png"
-        }
-    ],
-    "orientation": "any",
-    "display": "standalone",
-    "dir": "auto",
-    "lang": "en-GB",
-    "name": "Omnid Docs",
-    "short_name": "Omnid Docs",
-    "start_url": "https://docs.omnid.io/",
-    "scope": "https://docs.omnid.io/",
-    "description": "Documentation for building on Omnid.io",
-    "id": "Documentation for building on Omnid.io",
-    "screenshots": [
-        {
-            "src": "/screenshot1.png",
-            "type": "image/png",
-            "sizes": "1170x2532",
-            "form_factor": "wide"
-        },
-        {
-            "src": "/screenshot2.png",
-            "type": "image/png",
-            "sizes": "1868x1074",
-            "form_factor": "narrow"
-        }
-    ]
+  "theme_color": "#f4efee",
+  "background_color": "#f4efee",
+  "icons": [
+    {
+      "src": "icon192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon512_rounded.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon512_maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "orientation": "any",
+  "display": "standalone",
+  "dir": "auto",
+  "lang": "en-GB",
+  "name": "Omnid Docs",
+  "short_name": "Omnid Docs",
+  "start_url": "/",
+  "scope": "/",
+  "description": "Documentation for Omnid: an identity you own, and can prove things about. Readable offline.",
+  "id": "/",
+  "screenshots": [
+    {
+      "src": "/screenshot-wide.webp",
+      "sizes": "1440x900",
+      "type": "image/webp",
+      "form_factor": "wide"
+    },
+    {
+      "src": "/screenshot-narrow.webp",
+      "sizes": "780x1688",
+      "type": "image/webp",
+      "form_factor": "narrow"
+    }
+  ]
 }

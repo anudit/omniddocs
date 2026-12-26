@@ -1,12 +1,15 @@
 import "./global.css";
-import { RootProvider } from "fumadocs-ui/provider/next";
 import { EB_Garamond, Geist, Geist_Mono } from "next/font/google";
+import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 
 import { DocsLayout } from "fumadocs-ui/layouts/docs";
 import { baseOptions } from "@/app/layout.config";
 import { source } from "@/lib/source";
 import { Footer } from "@/components/footer/Footer";
+import { Providers } from "@/components/Providers";
+import { ServiceWorker } from "@/components/ServiceWorker";
+import { siteUrl } from "@/lib/site";
 
 const geist = Geist({
   subsets: ["latin"],
@@ -24,6 +27,21 @@ const garamond = EB_Garamond({
   variable: "--font-eb-garamond",
 });
 
+export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
+  applicationName: "Omnid Docs",
+  manifest: "/manifest.json",
+  icons: { icon: "/favicon.svg", apple: "/apple-touch-icon.png" },
+  appleWebApp: { title: "Omnid Docs" },
+};
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f4efee" },
+    { media: "(prefers-color-scheme: dark)", color: "#1d1b1b" },
+  ],
+};
+
 export default function Layout({ children }: { children: ReactNode }) {
   return (
     <html
@@ -31,30 +49,8 @@ export default function Layout({ children }: { children: ReactNode }) {
       className={`${geist.variable} ${geistMono.variable} ${garamond.variable} antialiased`}
       suppressHydrationWarning
     >
-      <>
-        <meta name="msapplication-TileColor" content="#f4efee" />
-        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <meta httpEquiv="Content-Language" content="en" />
-        <meta name="twitter:site:domain" content="omnid.io" />
-        <meta name="twitter:url" content="https://omnid.io" />
-        <meta name="apple-mobile-web-app-title" content="Omnid" />
-        <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-        <meta
-          name="theme-color"
-          media="(prefers-color-scheme: light)"
-          content="#f4efee"
-        />
-        <meta
-          name="theme-color"
-          media="(prefers-color-scheme: dark)"
-          content="#1d1b1b"
-        />
-        <link rel="manifest" href="/manifest.json" />
-      </>
-
       <body className="flex flex-col min-h-screen">
-        {/* Press T to toggle light and dark. */}
-        <RootProvider theme={{ hotKey: "t" }}>
+        <Providers>
           <DocsLayout
             tree={source.pageTree}
             {...baseOptions}
@@ -65,7 +61,8 @@ export default function Layout({ children }: { children: ReactNode }) {
             {children}
           </DocsLayout>
           <Footer />
-        </RootProvider>
+        </Providers>
+        <ServiceWorker />
       </body>
     </html>
   );
