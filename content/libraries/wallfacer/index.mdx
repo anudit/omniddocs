@@ -1,7 +1,8 @@
 ---
 title: Wallfacer
 description: zkFetch, a fetch that returns a proof. Prove facts about any HTTPS response without revealing the response or your credentials.
-icon: Wallfacer
+icon: BookOpen
+sidebarTitle: Introduction
 image: /libraries/wallfacer.webp
 ---
 
@@ -237,105 +238,5 @@ backend makes a quantum random-oracle (QROM) claim. Setting
 
 ## SDK usage
 
-```npm
-npm i @omnid/zkfetch
-```
-
-### Fetch, present and verify
-
-```ts
-import { zkFetch, verifyV2, newNonce } from "@omnid/zkfetch";
-
-const nonce = newNonce();
-
-// What you want to prove: user.streak.length >= 365
-const predicate = {
-  key: "length", path: ["streak", "length"], unique: true,
-  op: "ge", value: "365",
-} as const;
-
-// Something an error response can never satisfy.
-const success = {
-  key: "id", path: ["user", "id"], unique: true,
-  op: "eq_str", text: ["alice"],
-} as const;
-
-const res = await zkFetch("https://api.example.com/me", {
-  headers: { Authorization: `Bearer ${token}` }, // never leaves the prover
-  zkConfig: {
-    notary: { url: NOTARY_URL, key: NOTARY_PUBLIC_KEY },
-    context: nonce,
-    signed: { request: { headers: [] } }, // lets the verifier pin the request
-  },
-});
-
-await res.json(); // a normal Response
-
-// Offline, at any time later
-const presentation = await res.zk.presentV2({
-  predicate,
-  successPredicates: [success],
-  nonce,
-});
-```
-
-The verifier checks the presentation without contacting anyone:
-
-```ts
-const result = await verifyV2(presentation, {
-  trustedNotaryKeys: [NOTARY_PUBLIC_KEY],
-  expectedServerName: "api.example.com",
-  // Required: pin the request, or opt out with `acceptAnyRequest: true`.
-  expectedRequest: { method: "GET", host: "api.example.com", target: "/me" },
-  expectedStatus: 200,
-  successPolicy: { version: "zkf/2/endpoint-success/v1", predicates: [success] },
-  expectedContext: nonce,
-  predicate,
-  nonce,
-});
-```
-
-<Callout title="Always pin the request">
-  A claim about a response does not prove which request produced it. Unless you
-  pass `expectedRequest`, `expectedStatus` and a `successPolicy`, an attacker
-  could present an error page or a different endpoint.
-</Callout>
-
-### Predicates
-
-Numeric comparisons and string claims use the same predicate type:
-
-```ts
-{ key: "n", path: ["user", "name"], op: "eq_str",   text: ["alice"] }
-{ key: "n", path: ["user", "name"], op: "in_str",   text: ["alice", "bob"] } // 1–32 options
-{ key: "n", path: ["user", "name"], op: "contains", text: ["lic"] }
-{ key: "n", path: ["user", "name"], op: "matches",  text: ["[a-z]+ (smith|jones)"] }
-{ key: "n", path: ["user", "name"], op: "reveal" } // the verifier reads `result.revealed`
-```
-
-`matches` tests the whole value against a bounded regular expression: at most
-256 bytes, compiled to a DFA of at most 32 states. Strings are matched as exact
-UTF-8 bytes, up to 16 KiB.
-
-### Sessions and timing
-
-| API | Purpose |
-| --- | --- |
-| `res.zk.timings` | Time spent in each phase: connect, TLS, proving and attestation. |
-| `res.zk.toJSON()` / `restoreResponse(data)` | Save a session now and present it later. The JSON contains secrets, so store it like a credential. |
-| `startNotary()` / `startFixture()` | A local Sophon and an HTTPS test server for development. |
-
-### Runtimes
-
-`import { zkFetch } from "@omnid/zkfetch"` picks the right prover automatically.
-
-| Runtime | Prover |
-| --- | --- |
-| Node.js ≥ 22 and Bun | Native Rust addon, multi-threaded. Falls back to wasm on platforms without a prebuilt binary. |
-| Browsers and web workers | SIMD WebAssembly. Call `await init()` first, and run it in a worker to keep the page responsive. |
-| Cross-origin isolated workers | Multi-threaded WebAssembly. |
-| Chrome extensions (MV3) | WebAssembly. Needs `"wasm-unsafe-eval"` in the extension CSP. |
-| React Native | `react-native-nitro-zkfetch`, a native module. |
-
-On an M2 Max a full native `zkFetch` takes about 0.5 s with AES-128. A
-single-threaded wasm prover takes 4–5 s.
+To install the SDK and fetch, present and verify a claim, see the
+[examples](/libraries/wallfacer/examples).
