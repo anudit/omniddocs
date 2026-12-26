@@ -215,10 +215,18 @@ The backends report security in bits, but they measure different things.
 Compare them only after putting them on the same footing. The figures below
 assume a prover that makes up to `2^64` hash queries.
 
-| Backend | Reported figure | Total error after `2^64` queries | Notes |
-| --- | --- | --- | --- |
-| v11 (`zkf-sumcheck`) | 192.1 bits (union, query budget already subtracted) | **≈ 192 bits** | Classical round-by-round soundness. The stronger of the two. |
-| v16_fr (on-chain) | ≥ 128 bits per term | **≈ 125.9 bits** for the union | The 256-bit Keccak collision term alone is `2^-128`, so the union cannot reach 128. Conditional on ePrint 2026/391, Thm 8.1. |
+| Backend | Reported figure | Total error after `2^64` queries | Formal verification (Lean) | Notes |
+| --- | --- | --- | --- | --- |
+| v11 (`zkf-sumcheck`) | 192.1 bits (union, query budget already subtracted) | **≈ 192 bits** | **93%**. Soundness, zero knowledge, parameters and the link to the verifier's executable model are done. Completeness is done for the signed and unsigned openings, except the arithmetic of the response bytes. | Classical round-by-round soundness. The stronger of the two. |
+| v16_fr (on-chain) | ≥ 128 bits per term | **≈ 125.9 bits** for the union | **98%**. Soundness, completeness, parameters and the link to the deployed verifier (calldata decoders, Keccak chain, attested root) are done. Zero knowledge is proved; the adaptive-point step awaits independent review. | The 256-bit Keccak collision term alone is `2^-128`, so the union cannot reach 128. Conditional on ePrint 2026/391, Thm 8.1. |
+| v17 (experimental) | Not published yet | — | **2%**. Only the parameter certificates are checked. | Not yet covered by a soundness proof. |
+
+The percentages are weighted estimates against a fixed definition of done:
+soundness 40, zero knowledge 20, completeness 15, parameters 10, and the link to
+the verifier's executable model 15. A part counts only when its theorem is
+kernel-checked with the standard axioms only. Proving that the shipped Rust and
+Solidity code matches the Lean models is tracked separately and is at 0% for
+every backend; that code is covered by differential tests and golden vectors.
 
 **Post-quantum scope.** Signatures are ML-DSA, or leanSPHINCS where a contract
 checks them, and `X25519MLKEM768` protects
