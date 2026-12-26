@@ -1,10 +1,7 @@
 {
   "title": "Protocol",
   "pages": [
-    "authentication",
     "cross-chain",
-    "encryption",
-    "connections",
     "transaction-relay"
   ]
 }

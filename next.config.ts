@@ -30,6 +30,21 @@ const config: NextConfig = {
         permanent: true,
       },
       {
+        source: "/protocol/:page(authentication|encryption|connections)",
+        destination: "/libraries/hhq-identity",
+        permanent: true,
+      },
+      {
+        source: "/react",
+        destination: "/",
+        permanent: true,
+      },
+      {
+        source: "/nodejs",
+        destination: "/",
+        permanent: true,
+      },
+      {
         source: "/tutorials/:path*",
         destination: "/",
         permanent: true,

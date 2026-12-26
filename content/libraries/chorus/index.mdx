@@ -182,6 +182,10 @@ proof's message. Never reuse the key across groups or publish it next to your
 address. If the root leaks, all three keys leak with it, so keep it in secure
 storage.
 
+In TypeScript, [@omnid/identity](/libraries/hhq-identity) derives the same three
+kinds of key. It uses a 64-byte root, a different salt and one X-Wing key for all
+groups, so its keys do not match those of `chorus-keys`: pick one and keep to it.
+
 ## Costs
 
 | Table | Max members | Proof | Prove (12 cores) | Prove (1 core) | L1 gas |

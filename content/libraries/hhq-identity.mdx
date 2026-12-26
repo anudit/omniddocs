@@ -1,0 +1,316 @@
+---
+title: "@omnid/identity"
+description: One root key, and the three keys made from it. leanSPHINCS to sign in, X-Wing to share secrets, and Chorus to join groups anonymously.
+icon: KeyRound
+---
+
+import Diagram from "./../../components/Diagram";
+
+`@omnid/identity` is a TypeScript library that holds an Omnid identity. The identity
+is one secret, the **root key**. Everything else is derived from it: three keys,
+each with one job.
+
+| | Key | Purpose |
+| --- | --- | --- |
+| 1 | [**leanSPHINCS**](#1-leansphincs-sign-in-and-authentication) | Sign-in and authentication: proves that you are you |
+| 2 | [**X-Wing**](#2-x-wing-connections-and-encryption) | Shared secrets, for connections and encryption |
+| 3 | [**Chorus**](#3-chorus-anonymous-groups) | One key per group, for joining groups anonymously |
+
+All three are built to hold up against quantum computers. The library is pure
+TypeScript, and runs in browsers, Node, Bun, Deno and React Native.
+
+<Callout type="warn">
+  Experimental and not audited. The leanSPHINCS parameters may still change. Do
+  not protect real funds with it yet.
+</Callout>
+
+## The root key
+
+The root key is 64 random bytes, made on your device. No server ever needs it.
+
+```
+root (64 random bytes)
+ ├─ "eth/leansphincs/160-v1"  →  leanSPHINCS key  →  sign-in, authentication
+ ├─ "kem/xwing/v1"            →  X-Wing key       →  connections, encryption
+ └─ "chorus/master/v1"        →  Chorus master    →  a different key in every group
+```
+
+Each key starts from 32 bytes: `HKDF-SHA512(salt = "omnid-identity/v1", ikm = root, info = label)`.
+
+- **One backup.** The same root always gives the same three keys, so the root is
+  all you have to keep.
+- **Separate keys.** If one derived key leaks, it says nothing about the root or
+  the other two.
+- **One point of failure.** Whoever has the root has all three keys. Store it
+  like a private key, and never send it to a server.
+
+```ts
+import { Identity } from "@omnid/identity";
+
+const id = Identity.create();           // 64 random bytes
+const backup = id.exportJSON();         // contains the root: keep it secret
+const same = Identity.fromJSON(backup); // the same three keys
+```
+
+<Callout type="info">
+  A web app can keep the backup in `localStorage`, so that a user can sign in
+  again at any time. Any script that runs on the page can read it there, and
+  clearing the browser's data deletes it, so offer a way to
+  [recover the account](#recovering-an-account).
+</Callout>
+
+## Installation
+
+```npm
+npm i @omnid/identity
+```
+
+## 1. leanSPHINCS: sign-in and authentication
+
+leanSPHINCS is a signature scheme built only from hashes. Your public key is your
+account, and a signature proves that you hold the key behind it. There is no
+password, and no zero-knowledge proof to make.
+
+### Signing in
+
+1. The server sends a **nonce**: a random value that works once and expires soon.
+2. The device signs a statement that contains the nonce.
+3. The server checks the signature, and deletes the nonce. The public key says
+   which account it is. A key it has not seen before is a new account.
+
+The app and the server build the same statement:
+
+```ts title="statement.ts"
+export const statement = (publicKey: string, nonce: string) =>
+  ["example.com: sign in", `Public key: ${publicKey}`, `Nonce: ${nonce}`].join("\n");
+```
+
+<Tabs items={["App", "Server"]}>
+<Tab value="App">
+
+```ts
+import { signMessage, toHex } from "@omnid/identity";
+import { statement } from "./statement";
+
+const key = await id.leanSphincsAsync(); // about 0.5 s, without blocking the page
+const publicKey = toHex(key.publicKey);
+
+const signature = toHex(signMessage(key, statement(publicKey, nonce)));
+// send { publicKey, nonce, signature }
+```
+
+</Tab>
+<Tab value="Server">
+
+```ts
+import { verifyMessage } from "@omnid/identity";
+import { statement } from "./statement";
+
+// takeNonce is your own: it returns true once per nonce, and deletes it
+if (!(await takeNonce(nonce))) throw new Error("Expired, try again");
+
+if (!verifyMessage(publicKey, statement(publicKey, nonce), signature))
+  throw new Error("Wrong signature");
+
+// publicKey is the account: find it, or create it
+```
+
+</Tab>
+</Tabs>
+
+Put the name of your app and the action in the statement, as above. Without them,
+a signature made for one app or action could be used in another.
+
+| | |
+| --- | --- |
+| Public key | 40 bytes |
+| Signature | 6,772 bytes |
+| Build the key | about 0.5 s, once per session |
+| Sign | about 80 ms |
+| Verify | about 1 ms |
+| Signatures per key | at most 130,687 |
+
+The library does not count signatures, so an app that signs often has to. The
+same key can also sign Ethereum transactions under the EIP-8141 draft, and those
+count towards the same limit.
+
+### Recovering an account
+
+The account is only a public key, so a lost root cannot be reset. What a server
+can do is **replace the public key** on the account:
+
+1. While signed in, the user adds a recovery email and confirms it with a code.
+   Adding it takes a signature too, so a stolen session is not enough.
+2. After losing the root, they ask for a code on a new device. The device makes a
+   new root and signs the recovery statement with it.
+3. The server checks the code and the signature, puts the new public key on the
+   account, and refuses the old key and every older session.
+
+This brings back the account, and not the old root. Shared secrets and group
+memberships made from the old root do not move to the new one. It also means that
+whoever controls the email can take over the account.
+
+## 2. X-Wing: connections and encryption
+
+X-Wing lets two people agree on a secret that nobody else knows. Anyone can use
+your X-Wing public key to make a 32-byte secret, and only you can open it. The
+secret then encrypts your data with an ordinary cipher, such as AES-GCM.
+
+It combines two schemes, X25519 and ML-KEM-768, and stays safe as long as either
+one does. X25519 is well tested, but a quantum computer could break it. ML-KEM-768
+is newer, and is designed to resist one.
+
+### Connections
+
+A connection is two people who have exchanged keys. Each one makes a secret for
+the other, and both combine the two into the same key. Someone who recorded the
+whole exchange would need both people's roots to work it out.
+
+```ts
+import { combineSecrets, encapsulate } from "@omnid/identity";
+
+// 1. Swap public keys (1,216 bytes each)
+const mine = id.xwing();
+
+// 2. Make a secret for them, and send them the ciphertext (1,120 bytes)
+const { cipherText, sharedSecret } = encapsulate(theirPublicKey);
+
+// 3. Open the ciphertext they sent, and combine the two secrets
+const key = combineSecrets(
+  "example.com/connection/v1",
+  { publicKey: mine.publicKey, secret: mine.decapsulate(theirCipherText) },
+  { publicKey: theirPublicKey, secret: sharedSecret },
+);
+// both sides now hold the same 32-byte key
+```
+
+<Callout type="warn">
+  X-Wing does not say whose key you received. Sign your X-Wing public key with
+  your leanSPHINCS key, and check the other person's signature before you use
+  theirs. Otherwise someone in the middle could swap the keys.
+</Callout>
+
+Real-world connections are meant for:
+
+- **Social recovery**: people you trust help you get back in.
+- **Trust graphs**: showing who knows whom in the real world.
+- **Finding people**: meeting others through the people you know.
+
+### Encryption
+
+Use the shared key with a cipher that detects tampering, and a fresh nonce for
+each message. This example uses
+[`@noble/ciphers`](https://github.com/paulmillr/noble-ciphers), a separate
+package:
+
+```ts
+import { gcm } from "@noble/ciphers/aes.js";
+import { randomBytes } from "@noble/ciphers/utils.js";
+
+const nonce = randomBytes(12);
+const sealed = gcm(key, nonce).encrypt(new TextEncoder().encode("Hello"));
+// send { nonce, sealed }
+
+const text = new TextDecoder().decode(gcm(key, nonce).decrypt(sealed));
+```
+
+A wrong X-Wing ciphertext gives a different secret, and no error. The cipher is
+what catches it: `decrypt` throws.
+
+### Why a quantum computer does not break it
+
+ML-KEM-768 is the scheme that NIST standardised from CRYSTALS-Kyber. It rests on
+a problem about lattices.
+
+<Accordions>
+<Accordion title="Lattices, in pictures">
+
+A **lattice** is a grid of points that repeats forever.
+
+<Diagram source="/diagrams/pqs-1.svg" title="A simple lattice" />
+
+Two arrows from the origin are enough to describe a flat one. Add them together
+as often as you like, forwards or backwards, and you reach every point. The arrows
+are called a **basis**.
+
+<Diagram source="/diagrams/pqs-2.svg" title="A lattice with 2 basis vectors" />
+
+Different arrows can describe the same lattice, as different directions can lead
+to the same place.
+
+<Diagram source="/diagrams/pqs-4.svg" title="The lattice made by 2 basis vectors" />
+
+Some questions are easy with a good basis, made of short arrows, and very hard
+with a bad one, made of long arrows that point almost the same way. One is the
+**shortest vector problem**: find the point closest to the origin, other than the
+origin itself. In two dimensions you can see the answer. In hundreds, no fast
+method is known, even for a quantum computer.
+
+<Diagram source="/diagrams/pqs-5.svg" title="A good basis and a bad basis" />
+
+An early scheme, GGH, used this directly: the bad basis is the public key, which
+anyone can encrypt with, and the good basis is the private key, which decrypts.
+GGH was broken. ML-KEM uses a related problem, **learning with errors**: solving a
+large set of equations when each one has a small random error added.
+
+More reading:
+
+- [FIPS 203, the ML-KEM standard](https://csrc.nist.gov/pubs/fips/203/final)
+- [NIST's plan for moving to post-quantum cryptography](https://nvlpubs.nist.gov/nistpubs/ir/2024/NIST.IR.8547.ipd.pdf)
+- [Lattice-based cryptography, a video introduction](https://www.youtube.com/watch?v=QDdOoYdb748)
+
+</Accordion>
+</Accordions>
+
+## 3. Chorus: anonymous groups
+
+[Chorus](/libraries/chorus) lets you prove that you belong to a group, without
+saying which member you are. `@omnid/identity` makes the keys for it: a **different
+one for every group**.
+
+If you used one key everywhere, the same value would appear in every member list,
+and anyone could see that it is the same person. With a key per group, your
+entries in two groups cannot be matched to each other, or to your sign-in key.
+
+```ts
+import { scopeOf } from "@omnid/identity";
+
+const group = { chainId: 1n, registry: "0x…ChorusGroup", groupId: 0n };
+const me = id.chorus(group);
+
+me.commitment;                    // register this to join the group
+me.nullifier(scopeOf(group, 1n)); // the same each time you act in scope 1
+```
+
+- The **commitment** is your entry in the member list. It does not reveal your key.
+- The **nullifier** lets you act once per scope, such as one vote per proposal. A
+  second vote gives the same nullifier and is refused, and neither shows who
+  voted.
+
+To make a proof, give `id.chorusSeed` to the Chorus prover on the device, and wipe
+it afterwards. `@omnid/identity` does not make proofs itself.
+
+<Callout type="warn">
+  The key does not hide how you joined. If your known account sends the
+  transaction that registers your commitment, the two are linked. The same goes
+  for your X-Wing and leanSPHINCS public keys: they are the same everywhere, so do
+  not post them in a group where you want to stay anonymous.
+</Callout>
+
+## API
+
+| | |
+| --- | --- |
+| `Identity.create()` | A new identity, from 64 random bytes |
+| `Identity.fromRoot(root)`, `Identity.fromJSON(backup)` | An existing one |
+| `id.exportRoot()`, `id.exportJSON()` | The root, or a backup that contains it |
+| `id.leanSphincsAsync()` | The leanSPHINCS key. `id.leanSphincs()` is the same, but blocks while it builds |
+| `id.xwing()` | The X-Wing key |
+| `id.chorus(group)` | The Chorus key for one group |
+| `id.chorusSeed` | The seed that the Chorus prover takes |
+| `id.wipe()` | Clears the secrets from memory, as far as JavaScript allows |
+| `signMessage`, `verifyMessage` | Sign and verify with leanSPHINCS |
+| `encapsulate`, `combineSecrets` | Make and combine X-Wing secrets |
+
+In React Native, load a polyfill for `crypto.getRandomValues`, such as
+`react-native-get-random-values`, before the library.

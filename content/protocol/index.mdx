@@ -3,27 +3,19 @@ title: Overview
 description: How the parts of the Omnid protocol fit together, with a link to each one.
 ---
 
-import { Fingerprint, Send, Lock, Handshake } from 'lucide-react';
+import { KeyRound, Send } from 'lucide-react';
 
 <br/>
 <ThemedImage name="/diagrams/arch-1" loading="eager" alt="Omnid architecture" width={4169} height={2218} />
 
 <Cards>
 
-<Card icon={<Fingerprint className="text-blue-300" />} title='Authentication' href="/protocol/authentication">
-Learn how Omnid handles user authentication.
+<Card icon={<KeyRound className="text-blue-300" />} title='Identity' href="/libraries/hhq-identity">
+Learn how one root key gives you sign-in, encryption, connections and anonymous groups.
 </Card>
 
 <Card icon={<Send className="text-green-300" />} title='Cross Chain' href="/protocol/cross-chain">
 Learn how Omnid operates on & communicates using multiple chains.
-</Card>
-
-<Card icon={<Lock className="text-yellow-300" />} title='Encryption' href="/protocol/encryption">
-Learn how Omnid securely shares encrypted data.
-</Card>
-
-<Card icon={<Handshake className="text-green-300" />} title='Connections' href="/protocol/connections">
-Learn how Omnid facilitates real world trust graphs using Connections.
 </Card>
 
 </Cards>
