@@ -14,6 +14,11 @@ const config: NextConfig = {
   async redirects() {
     return [
       { source: "/api/llm", destination: "/llms-full.txt", permanent: true },
+      {
+        source: "/integration/transaction-relay",
+        destination: "/protocol/transaction-relay",
+        permanent: true,
+      },
     ];
   },
   async rewrites() {

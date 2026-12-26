@@ -5,6 +5,7 @@
     "cross-chain",
     "encryption",
     "vault",
-    "connections"
+    "connections",
+    "transaction-relay"
   ]
 }
